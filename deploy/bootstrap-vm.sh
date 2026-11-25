@@ -24,6 +24,12 @@ if [[ ! -x "$APP_DIR/.venv/bin/python" ]]; then
   sudo -u "$DEPLOY_USER" python3 -m venv "$APP_DIR/.venv"
 fi
 
+cat > /etc/sudoers.d/animals-backend-deploy <<EOF
+$DEPLOY_USER ALL=(root) NOPASSWD: /usr/bin/systemctl restart animals-backend, /usr/bin/systemctl is-active --quiet animals-backend
+EOF
+chmod 440 /etc/sudoers.d/animals-backend-deploy
+visudo -cf /etc/sudoers.d/animals-backend-deploy
+
 cat > /etc/systemd/system/animals-backend.service <<EOF
 [Unit]
 Description=Animals FastAPI backend
