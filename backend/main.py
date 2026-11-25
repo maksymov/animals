@@ -11,3 +11,5 @@ async def health():
 @app.get("/")
 async def root():
     return {"message": "Animals backend is running"}
+
+# GitHub Actions deployment test: 2026-11-25
