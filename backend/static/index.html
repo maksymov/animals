@@ -42,9 +42,28 @@ footer{font-size:12px;text-align:center;color:#8da99a;padding-bottom:8px}
 <script>
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),scoreEl=document.getElementById('score'),hint=document.getElementById('hint');
-const W=720,H=480,player={x:125,y:240,r:22,speed:190},rabbit={x:545,y:240,r:20},keys={x:0,y:0};
-let score=0,last=0,joyActive=false;
+const W=720,H=480,player={x:125,y:240,r:22},rabbit={x:545,y:240,r:20},keys={x:0,y:0};
 const bushes=[[65,75,28],[230,90,23],[390,65,30],[650,100,25],[80,390,34],[300,400,25],[500,390,32],[650,330,28],[360,250,17]];
+let players=[],playerId=null,socket=null,connected=false,joyActive=false,lastSend=0,lastDraw=0;
+const pressed=new Set();
+function connect(){
+ const scheme=location.protocol==='https:'?'wss':'ws';
+ socket=new WebSocket(scheme+'://'+location.host+'/ws/game');
+ socket.addEventListener('open',()=>{connected=true;hint.textContent='Подключено к общей игре';});
+ socket.addEventListener('message',event=>{
+  let data;try{data=JSON.parse(event.data)}catch{return}
+  if(data.type==='welcome')playerId=data.player_id;
+  if(Array.isArray(data.players)){
+   players=data.players;
+   const me=players.find(p=>p.id===playerId);
+   if(me){player.x=me.x;player.y=me.y;scoreEl.textContent=me.score}
+  }
+  if(data.rabbit){rabbit.x=data.rabbit.x;rabbit.y=data.rabbit.y}
+ });
+ socket.addEventListener('close',()=>{connected=false;hint.textContent='Связь потеряна. Переподключаемся…';setTimeout(connect,1800)});
+ socket.addEventListener('error',()=>{try{socket.close()}catch{}});
+}
+function send(data){if(connected&&socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data))}
 function drawAnimal(x,y,kind){
  ctx.save();ctx.translate(x,y);
  if(kind==='fox'){
@@ -68,27 +87,50 @@ function draw(){
  ctx.strokeStyle='#52785a';ctx.lineWidth=2;ctx.setLineDash([5,10]);ctx.strokeRect(15,15,W-30,H-30);ctx.setLineDash([]);
  bushes.forEach(([x,y,r])=>{ctx.fillStyle='#234b38';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#477b4e';ctx.beginPath();ctx.arc(x-5,y-6,r*.65,0,Math.PI*2);ctx.fill()});
  ctx.fillStyle='#f3d47b';ctx.beginPath();ctx.arc(rabbit.x,rabbit.y+30,27,0,Math.PI*2);ctx.fill();ctx.fillStyle='#6c5834';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('заяц',rabbit.x,rabbit.y+52);
- drawAnimal(rabbit.x,rabbit.y,'rabbit');drawAnimal(player.x,player.y,'fox');
- const d=Math.hypot(player.x-rabbit.x,player.y-rabbit.y);
- if(d<65){hint.textContent='Ты рядом! Нажми «Действие»';}else{hint.textContent='Подойди к зайцу и нажми «Действие»'}
+ drawAnimal(rabbit.x,rabbit.y,'rabbit');
+ for(const p of players){drawAnimal(p.x,p.y,'fox');ctx.fillStyle=p.id===playerId?'#fff0bd':'#d8e8d8';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(p.id===playerId?'Ты':'Игрок',p.x,p.y-34)}
+ const me=players.find(p=>p.id===playerId);
+ const d=me?Math.hypot(me.x-rabbit.x,me.y-rabbit.y):999;
+ if(!connected)hint.textContent='Подключаемся к общей игре…';
+ else if(d<65)hint.textContent='Ты рядом! Нажми «Действие»';
+ else hint.textContent='Найди зайца вместе с другими игроками';
 }
-function move(dt){let x=keys.x,y=keys.y;const n=Math.hypot(x,y);if(n>1){x/=n;y/=n}player.x=Math.max(35,Math.min(W-35,player.x+x*player.speed*dt));player.y=Math.max(42,Math.min(H-35,player.y+y*player.speed*dt));}
-function frame(t){const dt=Math.min((t-last)/1000||0,.04);last=t;move(dt);draw();requestAnimationFrame(frame)}
-function act(){if(Math.hypot(player.x-rabbit.x,player.y-rabbit.y)<68){score++;scoreEl.textContent=score;const spots=[[540,100],[560,365],[350,140],[150,340],[610,245],[380,365]];let p=spots[Math.floor(Math.random()*spots.length)];rabbit.x=p[0];rabbit.y=p[1];hint.textContent='Заяц рад знакомству! Ищи его снова 🐰'}else{hint.textContent='Нужно подойти поближе к зайцу'} }
+function updateKeys(){
+ let x=0,y=0;
+ if(pressed.has('arrowleft')||pressed.has('a'))x-=1;
+ if(pressed.has('arrowright')||pressed.has('d'))x+=1;
+ if(pressed.has('arrowup')||pressed.has('w'))y-=1;
+ if(pressed.has('arrowdown')||pressed.has('s'))y+=1;
+ if(x||y){keys.x=x;keys.y=y}
+ else if(!joyActive){keys.x=0;keys.y=0}
+}
+function frame(t){
+ if(connected&&t-lastSend>=50){send({type:'move',x:keys.x,y:keys.y});lastSend=t}
+ if(t-lastDraw>=30){draw();lastDraw=t}
+ requestAnimationFrame(frame)
+}
+function act(){send({type:'act'})}
 const actionButton=document.getElementById('action');
-// Обрабатываем отдельное касание сразу, не дожидаясь синтетического click от браузера.
 actionButton.addEventListener('pointerdown',e=>{e.preventDefault();act()});
-// Оставляем доступность для клавиатуры и вспомогательных способов активации.
 actionButton.addEventListener('click',e=>{if(e.detail===0)act()});
 const joy=document.getElementById('joy'),stick=document.getElementById('stick');
-function joyMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.32,d=Math.hypot(dx,dy);if(d>max){dx=dx/d*max;dy=dy/d*max}stick.style.transform='translate('+dx+'px,'+dy+'px)';keys.x=dx/max;keys.y=dy/max}
-function joyEnd(){joyActive=false;keys.x=0;keys.y=0;stick.style.transform='translate(0,0)'}
+function joyMove(e){
+ const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.32,d=Math.hypot(dx,dy);
+ if(d>max){dx=dx/d*max;dy=dy/d*max}
+ stick.style.transform='translate('+dx+'px,'+dy+'px)';keys.x=dx/max;keys.y=dy/max;
+}
+function joyEnd(){joyActive=false;stick.style.transform='translate(0,0)';updateKeys()}
 joy.addEventListener('pointerdown',e=>{joyActive=true;joy.setPointerCapture(e.pointerId);joyMove(e)});
 joy.addEventListener('pointermove',e=>{if(joyActive)joyMove(e)});
 joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
-window.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','w'].includes(k))keys.y=-1;if(['arrowdown','s'].includes(k))keys.y=1;if(['arrowleft','a'].includes(k))keys.x=-1;if(['arrowright','d'].includes(k))keys.x=1;if(e.code==='Space'){e.preventDefault();act()}});
-window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(['arrowup','w','arrowdown','s'].includes(k))keys.y=0;if(['arrowleft','a','arrowright','d'].includes(k))keys.x=0});
-draw();requestAnimationFrame(frame);
+window.addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();
+ if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){e.preventDefault();pressed.add(k);updateKeys()}
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)act()}
+});
+window.addEventListener('keyup',e=>{pressed.delete(e.key.toLowerCase());updateKeys()});
+window.addEventListener('blur',()=>{pressed.clear();if(!joyActive){keys.x=0;keys.y=0}});
+connect();draw();requestAnimationFrame(frame);
 })();
 </script>
 </body>
