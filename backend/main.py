@@ -67,7 +67,7 @@ async def game_websocket(websocket: WebSocket):
     connections[player_id] = websocket
     last_update = time.monotonic()
 
-    await websocket.send_json({"type": "welcome", "player_id": player_id, **game_state()})
+    await websocket.send_json({**game_state(), "type": "welcome", "player_id": player_id})
     await broadcast_state()
 
     try:
