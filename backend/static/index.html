@@ -75,7 +75,9 @@ function draw(){
 function move(dt){let x=keys.x,y=keys.y;const n=Math.hypot(x,y);if(n>1){x/=n;y/=n}player.x=Math.max(35,Math.min(W-35,player.x+x*player.speed*dt));player.y=Math.max(42,Math.min(H-35,player.y+y*player.speed*dt));}
 function frame(t){const dt=Math.min((t-last)/1000||0,.04);last=t;move(dt);draw();requestAnimationFrame(frame)}
 function act(){if(Math.hypot(player.x-rabbit.x,player.y-rabbit.y)<68){score++;scoreEl.textContent=score;const spots=[[540,100],[560,365],[350,140],[150,340],[610,245],[380,365]];let p=spots[Math.floor(Math.random()*spots.length)];rabbit.x=p[0];rabbit.y=p[1];hint.textContent='Заяц рад знакомству! Ищи его снова 🐰'}else{hint.textContent='Нужно подойти поближе к зайцу'} }
-const actionButton=document.getElementById('action');\n// Обрабатываем отдельное касание сразу, не дожидаясь синтетического click от браузера.\nactionButton.addEventListener('pointerdown',e=>{e.preventDefault();act()});\n// Оставляем доступность для клавиатуры и вспомогательных способов активации.\nactionButton.addEventListener('click',e=>{if(e.detail===0)act()});
+const actionButton=document.getElementById('action');
+// Обрабатываем отдельное касание сразу, не дожидаясь синтетического click от браузера.\nactionButton.addEventListener('pointerdown',e=>{e.preventDefault();act()});
+// Оставляем доступность для клавиатуры и вспомогательных способов активации.\nactionButton.addEventListener('click',e=>{if(e.detail===0)act()});
 const joy=document.getElementById('joy'),stick=document.getElementById('stick');
 function joyMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,max=r.width*.32,d=Math.hypot(dx,dy);if(d>max){dx=dx/d*max;dy=dy/d*max}stick.style.transform='translate('+dx+'px,'+dy+'px)';keys.x=dx/max;keys.y=dy/max}
 function joyEnd(){joyActive=false;keys.x=0;keys.y=0;stick.style.transform='translate(0,0)'}
