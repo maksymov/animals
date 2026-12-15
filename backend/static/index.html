@@ -27,13 +27,13 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 .action small{display:block;font-size:10px;font-weight:700;margin-top:3px}
 footer{font-size:12px;text-align:center;color:#8da99a;padding-bottom:8px}
 @media(min-width:600px){.controls{justify-content:center;gap:90px}.joy{width:150px;height:150px}.stick{left:44px;top:44px}}
-.chooser{position:fixed;inset:0;z-index:5;background:#101d19;display:grid;place-content:center;text-align:center;padding:20px}.choices{display:grid;grid-template-columns:repeat(2,minmax(120px,180px));gap:12px}.choices button{background:#294b3b;color:#fff;border:2px solid #71927c;border-radius:18px;padding:18px;font-size:20px;cursor:pointer}.choices b{display:block;font-size:44px}
+.chooser{position:fixed;inset:0;z-index:5;background:#101d19;display:grid;place-content:center;text-align:center;padding:20px;overflow:auto;place-content:safe center}.choices{display:grid;grid-template-columns:repeat(2,minmax(120px,180px));gap:12px}.choices button{background:#294b3b;color:#fff;border:2px solid #71927c;border-radius:18px;padding:10px;font-size:18px;cursor:pointer}.choices b{display:block;font-size:44px}
 </style>
 </head>
 <body>
-<div class="chooser" id="chooser"><h1>🌳 Выбери персонажа</h1><div class="choices"><button data-kind="squirrel"><b>🐿️</b>Белочка</button><button data-kind="hedgehog"><b>🦔</b>Ёжик</button><button data-kind="rabbit"><b>🐰</b>Зайчик</button><button data-kind="bear"><b>🐻</b>Медведь</button></div></div><main>
-<header><div><h1>🐾 Лесная встреча</h1><div class="sub">Найди лесных друзей и поздоровайся!</div></div><div class="score">Встречи: <span id="score">0</span></div></header>
-<section class="arena"><canvas id="game" width="720" height="480" aria-label="Игровое поле"></canvas><div class="hint" id="hint">Подойди к зверьку и нажми «Действие»</div></section>
+<div class="chooser" id="chooser"><h1>🌳 Выбери персонажа</h1><div class="choices"><button data-kind="squirrel"><b>🐿️</b>Белочка</button><button data-kind="hedgehog"><b>🦔</b>Ёжик</button><button data-kind="rabbit"><b>🐰</b>Зайчик</button><button data-kind="bear"><b>🐻</b>Медведь</button><button data-kind="monkey"><b>🐒</b>Обезьянка</button><button data-kind="bird"><b>🐦</b>Птичка</button><button data-kind="donkey"><b>🫏</b>Ишак</button><button data-kind="cat"><b>🐱</b>Котик</button></div></div><main>
+<header><div><h1>🐾 Лесная встреча</h1><div class="sub">Найди зайчика и поздоровайся!</div></div><div class="score">Встречи: <span id="score">0</span></div></header>
+<section class="arena"><canvas id="game" width="720" height="480" aria-label="Игровое поле"></canvas><div class="hint" id="hint">Подойди к зайчику и нажми «Действие»</div></section>
 <section class="controls">
 <div class="joy-wrap"><div class="joy" id="joy"><div class="stick" id="stick"></div></div><div class="label">ДЖОЙСТИК</div></div>
 <button class="action" id="action">🐾<small>ДЕЙСТВИЕ</small></button>
@@ -84,7 +84,7 @@ function drawAnimal(x,y,kind){
   ctx.fillStyle='#25251f';ctx.beginPath();ctx.arc(-6,1,2.3,0,Math.PI*2);ctx.arc(6,1,2.3,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#b87578';ctx.beginPath();ctx.arc(0,8,3,0,Math.PI*2);ctx.fill();
  }else{
-  ctx.font="44px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText({bear:"🐻",hedgehog:"🦔",squirrel:"🐿️"}[kind]||"🐾",0,0);
+  ctx.font="44px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText({bear:"🐻",hedgehog:"🦔",squirrel:"🐿️",monkey:"🐒",bird:"🐦",donkey:"🫏",cat:"🐱"}[kind]||"🐾",0,0);
  }
  ctx.restore();
 }
@@ -103,12 +103,12 @@ function draw(){
  for(const [kind,a] of Object.entries(animals)){drawAnimal(a.x,a.y,kind);ctx.fillStyle='#fff0bd';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(names[kind],a.x,a.y+35)}
  ctx.fillStyle='#f3d47b';ctx.beginPath();ctx.arc(rabbit.x,rabbit.y+30,27,0,Math.PI*2);ctx.fill();ctx.fillStyle='#6c5834';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('заяц',rabbit.x,rabbit.y+52);
  drawAnimal(rabbit.x,rabbit.y,'rabbit');
- for(const p of players){drawAnimal(p.x,p.y,p.kind||'fox');ctx.fillStyle=p.id===playerId?'#fff0bd':'#d8e8d8';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(p.id===playerId?'Ты':'Игрок',p.x,p.y-34)}
+ for(const p of players){drawAnimal(p.x,p.y,p.kind||'rabbit');ctx.fillStyle=p.id===playerId?'#fff0bd':'#d8e8d8';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(p.id===playerId?'Ты':'Игрок',p.x,p.y-34)}
  const me=players.find(p=>p.id===playerId);
  const d=me?Math.min(...[rabbit,...Object.values(animals)].map(a=>Math.hypot(me.x-a.x,me.y-a.y))):999;
  if(!connected)hint.textContent=statusText;
  else if(d<65)hint.textContent='Ты рядом! Нажми «Действие»';
- else hint.textContent='Найди лесных друзей вместе с другими игроками';
+ else hint.textContent='Найди зайчика вместе с другими игроками';
 }
 function updateKeys(){
  let x=0,y=0;
@@ -145,7 +145,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{pressed.delete(e.key.toLowerCase());updateKeys()});
 window.addEventListener('blur',()=>{pressed.clear();if(!joyActive){keys.x=0;keys.y=0}});
-document.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',()=>{chosen=b.dataset.kind;document.getElementById('chooser').style.display='none';connect()}));draw();requestAnimationFrame(frame);
+document.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',()=>{chosen=b.dataset.kind;if(chosen==="donkey")alert("Ты чё, ишак?");document.getElementById('chooser').style.display='none';connect()}));draw();requestAnimationFrame(frame);
 })();
 </script>
 </body>
