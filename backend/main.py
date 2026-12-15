@@ -21,7 +21,7 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 players: dict[str, dict] = {}
 connections: dict[str, WebSocket] = {}
 rabbit = {"x": 545.0, "y": 240.0}
-animals = {"bear": {"x": 310.0, "y": 170.0}, "hedgehog": {"x": 270.0, "y": 340.0}, "squirrel": {"x": 620.0, "y": 350.0}}
+animals = {}
 RABBIT_SPOTS = [(540, 100), (560, 365), (350, 140), (150, 340), (610, 245), (380, 365)]
 WORLD_WIDTH = 720
 WORLD_HEIGHT = 480
@@ -91,7 +91,7 @@ async def game_websocket(websocket: WebSocket):
         "x": float(random.randint(90, 180)),
         "y": float(random.randint(180, 300)),
         "score": 0,
-        "kind": "fox",
+        "kind": "rabbit",
     }
     connections[player_id] = websocket
     last_update = time.monotonic()
@@ -112,7 +112,7 @@ async def game_websocket(websocket: WebSocket):
             message_type = message.get("type")
             if message_type == "choose":
                 kind = message.get("kind")
-                if kind in ("fox", "rabbit", "bear", "hedgehog", "squirrel"):
+                if kind in ("rabbit", "bear", "hedgehog", "squirrel", "monkey", "bird", "donkey", "cat"):
                     player["kind"] = kind
                     await broadcast_state()
             elif message_type == "move":
