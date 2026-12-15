@@ -21,6 +21,7 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 players: dict[str, dict] = {}
 connections: dict[str, WebSocket] = {}
 rabbit = {"x": 545.0, "y": 240.0}
+animals = {"bear": {"x": 310.0, "y": 170.0}, "hedgehog": {"x": 270.0, "y": 340.0}, "squirrel": {"x": 620.0, "y": 350.0}}
 RABBIT_SPOTS = [(540, 100), (560, 365), (350, 140), (150, 340), (610, 245), (380, 365)]
 WORLD_WIDTH = 720
 WORLD_HEIGHT = 480
@@ -32,6 +33,7 @@ def game_state() -> dict:
         "type": "state",
         "players": [dict(player) for player in players.values()],
         "rabbit": dict(rabbit),
+        "animals": {kind: dict(animal) for kind, animal in animals.items()},
     }
 
 
@@ -89,6 +91,7 @@ async def game_websocket(websocket: WebSocket):
         "x": float(random.randint(90, 180)),
         "y": float(random.randint(180, 300)),
         "score": 0,
+        "kind": "fox",
     }
     connections[player_id] = websocket
     last_update = time.monotonic()
@@ -107,7 +110,12 @@ async def game_websocket(websocket: WebSocket):
                 break
 
             message_type = message.get("type")
-            if message_type == "move":
+            if message_type == "choose":
+                kind = message.get("kind")
+                if kind in ("fox", "rabbit", "bear", "hedgehog", "squirrel"):
+                    player["kind"] = kind
+                    await broadcast_state()
+            elif message_type == "move":
                 try:
                     move_x = max(-1.0, min(1.0, float(message.get("x", 0))))
                     move_y = max(-1.0, min(1.0, float(message.get("y", 0))))
@@ -127,10 +135,11 @@ async def game_websocket(websocket: WebSocket):
                 await broadcast_state()
 
             elif message_type == "act":
-                distance = ((player["x"] - rabbit["x"]) ** 2 + (player["y"] - rabbit["y"]) ** 2) ** 0.5
+                target = min([rabbit, *animals.values()], key=lambda a: (player["x"] - a["x"]) ** 2 + (player["y"] - a["y"]) ** 2)
+                distance = ((player["x"] - target["x"]) ** 2 + (player["y"] - target["y"]) ** 2) ** 0.5
                 if distance < 68:
                     player["score"] += 1
-                    rabbit["x"], rabbit["y"] = random.choice(RABBIT_SPOTS)
+                    target["x"], target["y"] = random.choice(RABBIT_SPOTS)
                 await broadcast_state()
 
     except WebSocketDisconnect:
