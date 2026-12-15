@@ -7,6 +7,9 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from database import check_database
+from fastapi import HTTPException
+
 app = FastAPI(title="Animals Backend")
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -47,6 +50,17 @@ async def broadcast_state() -> None:
 @app.get("/health")
 async def health():
     return {"status": "ok", "service": "animals-backend"}
+
+
+@app.get("/health/database")
+async def database_health():
+    try:
+        status = await check_database()
+    except Exception:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+    if status != "ok":
+        raise HTTPException(status_code=503, detail=status)
+    return {"status": status}
 
 
 @app.get("/")
