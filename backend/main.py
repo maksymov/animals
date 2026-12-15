@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from database import check_database
+from redis_store import check_redis
 from fastapi import HTTPException
 
 app = FastAPI(title="Animals Backend")
@@ -58,6 +59,17 @@ async def database_health():
         status = await check_database()
     except Exception:
         raise HTTPException(status_code=503, detail="Database unavailable")
+    if status != "ok":
+        raise HTTPException(status_code=503, detail=status)
+    return {"status": status}
+
+
+@app.get("/health/redis")
+async def redis_health():
+    try:
+        status = await check_redis()
+    except Exception:
+        raise HTTPException(status_code=503, detail="Redis unavailable")
     if status != "ok":
         raise HTTPException(status_code=503, detail=status)
     return {"status": status}
