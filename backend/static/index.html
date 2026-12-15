@@ -27,12 +27,13 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 .action small{display:block;font-size:10px;font-weight:700;margin-top:3px}
 footer{font-size:12px;text-align:center;color:#8da99a;padding-bottom:8px}
 @media(min-width:600px){.controls{justify-content:center;gap:90px}.joy{width:150px;height:150px}.stick{left:44px;top:44px}}
+.chooser{position:fixed;inset:0;z-index:5;background:#101d19;display:grid;place-content:center;text-align:center;padding:20px}.choices{display:grid;grid-template-columns:repeat(2,minmax(120px,180px));gap:12px}.choices button{background:#294b3b;color:#fff;border:2px solid #71927c;border-radius:18px;padding:18px;font-size:20px;cursor:pointer}.choices b{display:block;font-size:44px}
 </style>
 </head>
 <body>
-<main>
-<header><div><h1>🐾 Лесная встреча</h1><div class="sub">Найди зайца и поздоровайся!</div></div><div class="score">Встречи: <span id="score">0</span></div></header>
-<section class="arena"><canvas id="game" width="720" height="480" aria-label="Игровое поле"></canvas><div class="hint" id="hint">Подойди к зайцу и нажми «Действие»</div></section>
+<div class="chooser" id="chooser"><h1>🌳 Выбери персонажа</h1><div class="choices"><button data-kind="squirrel"><b>🐿️</b>Белочка</button><button data-kind="hedgehog"><b>🦔</b>Ёжик</button><button data-kind="rabbit"><b>🐰</b>Зайчик</button><button data-kind="bear"><b>🐻</b>Медведь</button></div></div><main>
+<header><div><h1>🐾 Лесная встреча</h1><div class="sub">Найди лесных друзей и поздоровайся!</div></div><div class="score">Встречи: <span id="score">0</span></div></header>
+<section class="arena"><canvas id="game" width="720" height="480" aria-label="Игровое поле"></canvas><div class="hint" id="hint">Подойди к зверьку и нажми «Действие»</div></section>
 <section class="controls">
 <div class="joy-wrap"><div class="joy" id="joy"><div class="stick" id="stick"></div></div><div class="label">ДЖОЙСТИК</div></div>
 <button class="action" id="action">🐾<small>ДЕЙСТВИЕ</small></button>
@@ -43,6 +44,9 @@ footer{font-size:12px;text-align:center;color:#8da99a;padding-bottom:8px}
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),scoreEl=document.getElementById('score'),hint=document.getElementById('hint');
 const W=720,H=480,player={x:125,y:240,r:22},rabbit={x:545,y:240,r:20},keys={x:0,y:0};
+let animals={},chosen=null;
+const names={bear:'медведь',hedgehog:'ёжик',squirrel:'белочка'};
+const trees=[[100,100,'apple'],[255,75,'oak'],[440,80,'pine'],[650,100,'apple'],[100,405,'pine'],[400,415,'apple'],[650,410,'oak']];
 const bushes=[[65,75,28],[230,90,23],[390,65,30],[650,100,25],[80,390,34],[300,400,25],[500,390,32],[650,330,28],[360,250,17]];
 let players=[],playerId=null,socket=null,connected=false,joyActive=false,lastSend=0,lastDraw=0,statusText='Подключаемся к общей игре…';
 const pressed=new Set();
@@ -52,12 +56,13 @@ function connect(){
  socket.addEventListener('open',()=>{connected=true;statusText='Подключено к общей игре';hint.textContent=statusText;});
  socket.addEventListener('message',event=>{
   let data;try{data=JSON.parse(event.data)}catch{return}
-  if(data.type==='welcome')playerId=data.player_id;
+  if(data.type==='welcome'){playerId=data.player_id;if(chosen)send({type:'choose',kind:chosen})}
   if(Array.isArray(data.players)){
    players=data.players;
    const me=players.find(p=>p.id===playerId);
    if(me){player.x=me.x;player.y=me.y;scoreEl.textContent=me.score}
   }
+  if(data.animals)animals=data.animals;
   if(data.rabbit){rabbit.x=data.rabbit.x;rabbit.y=data.rabbit.y}
  });
  socket.addEventListener('close',event=>{connected=false;statusText='Связь потеряна (код '+event.code+(event.reason?': '+event.reason:'')+'). Повторное подключение…';hint.textContent=statusText;setTimeout(connect,2500)});
@@ -72,12 +77,14 @@ function drawAnimal(x,y,kind){
   ctx.fillStyle='#fff0d9';ctx.beginPath();ctx.ellipse(0,9,12,8,0,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#25251f';ctx.beginPath();ctx.arc(7,-1,2.5,0,Math.PI*2);ctx.fill();ctx.arc(-7,-1,2.5,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#30231c';ctx.beginPath();ctx.arc(0,7,3,0,Math.PI*2);ctx.fill();
- }else{
+ }else if(kind==='rabbit'){
   ctx.fillStyle='#e8dfc9';ctx.beginPath();ctx.ellipse(0,4,19,16,0,0,Math.PI*2);ctx.fill();
   ctx.beginPath();ctx.ellipse(-9,-19,6,17,-.18,0,Math.PI*2);ctx.ellipse(9,-19,6,17,.18,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#e9a8a0';ctx.beginPath();ctx.ellipse(-9,-19,2.5,10,-.18,0,Math.PI*2);ctx.ellipse(9,-19,2.5,10,.18,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#25251f';ctx.beginPath();ctx.arc(-6,1,2.3,0,Math.PI*2);ctx.arc(6,1,2.3,0,Math.PI*2);ctx.fill();
   ctx.fillStyle='#b87578';ctx.beginPath();ctx.arc(0,8,3,0,Math.PI*2);ctx.fill();
+ }else{
+  ctx.font="44px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText({bear:"🐻",hedgehog:"🦔",squirrel:"🐿️"}[kind]||"🐾",0,0);
  }
  ctx.restore();
 }
@@ -86,14 +93,22 @@ function draw(){
  for(let y=18;y<H;y+=36)for(let x=18;x<W;x+=36){ctx.fillStyle=((x+y)/36)%2?'#386447':'#345f46';ctx.fillRect(x,y,2,2)}
  ctx.strokeStyle='#52785a';ctx.lineWidth=2;ctx.setLineDash([5,10]);ctx.strokeRect(15,15,W-30,H-30);ctx.setLineDash([]);
  bushes.forEach(([x,y,r])=>{ctx.fillStyle='#234b38';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#477b4e';ctx.beginPath();ctx.arc(x-5,y-6,r*.65,0,Math.PI*2);ctx.fill()});
+ for(const [x,y,kind] of trees){
+  ctx.fillStyle='#805333';ctx.fillRect(x-6,y-8,12,40);
+  ctx.fillStyle=kind==='pine'?'#245d42':'#478d49';
+  if(kind==='pine'){for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(x,y-52+i*16);ctx.lineTo(x-24-i*3,y-10+i*16);ctx.lineTo(x+24+i*3,y-10+i*16);ctx.fill()}}
+  else {for(const [dx,dy,r] of [[-18,-10,22],[18,-10,22],[0,-29,26],[0,0,23]]){ctx.beginPath();ctx.arc(x+dx,y+dy,r,0,Math.PI*2);ctx.fill()}}
+  ctx.font='15px system-ui';ctx.textAlign='center';for(const [dx,dy] of [[-17,-13],[12,-25],[15,5]])ctx.fillText(kind==='apple'?(dx<0?'🍏':'🍎'):kind==='oak'?'🌰':'•',x+dx,y+dy);
+ }
+ for(const [kind,a] of Object.entries(animals)){drawAnimal(a.x,a.y,kind);ctx.fillStyle='#fff0bd';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(names[kind],a.x,a.y+35)}
  ctx.fillStyle='#f3d47b';ctx.beginPath();ctx.arc(rabbit.x,rabbit.y+30,27,0,Math.PI*2);ctx.fill();ctx.fillStyle='#6c5834';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('заяц',rabbit.x,rabbit.y+52);
  drawAnimal(rabbit.x,rabbit.y,'rabbit');
- for(const p of players){drawAnimal(p.x,p.y,'fox');ctx.fillStyle=p.id===playerId?'#fff0bd':'#d8e8d8';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(p.id===playerId?'Ты':'Игрок',p.x,p.y-34)}
+ for(const p of players){drawAnimal(p.x,p.y,p.kind||'fox');ctx.fillStyle=p.id===playerId?'#fff0bd':'#d8e8d8';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(p.id===playerId?'Ты':'Игрок',p.x,p.y-34)}
  const me=players.find(p=>p.id===playerId);
- const d=me?Math.hypot(me.x-rabbit.x,me.y-rabbit.y):999;
+ const d=me?Math.min(...[rabbit,...Object.values(animals)].map(a=>Math.hypot(me.x-a.x,me.y-a.y))):999;
  if(!connected)hint.textContent=statusText;
  else if(d<65)hint.textContent='Ты рядом! Нажми «Действие»';
- else hint.textContent='Найди зайца вместе с другими игроками';
+ else hint.textContent='Найди лесных друзей вместе с другими игроками';
 }
 function updateKeys(){
  let x=0,y=0;
@@ -130,7 +145,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>{pressed.delete(e.key.toLowerCase());updateKeys()});
 window.addEventListener('blur',()=>{pressed.clear();if(!joyActive){keys.x=0;keys.y=0}});
-connect();draw();requestAnimationFrame(frame);
+document.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',()=>{chosen=b.dataset.kind;document.getElementById('chooser').style.display='none';connect()}));draw();requestAnimationFrame(frame);
 })();
 </script>
 </body>
