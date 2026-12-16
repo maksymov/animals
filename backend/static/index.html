@@ -29,6 +29,21 @@ footer{font-size:12px;text-align:center;color:#8da99a;padding-bottom:8px}
 @media(min-width:600px){.controls{justify-content:center;gap:90px}.joy{width:150px;height:150px}.stick{left:44px;top:44px}}
 .chooser{position:fixed;inset:0;z-index:5;background:#101d19;display:grid;place-content:center;text-align:center;padding:20px;overflow:auto;place-content:safe center}.choices{display:grid;grid-template-columns:repeat(2,minmax(120px,180px));gap:12px}.choices button{background:#294b3b;color:#fff;border:2px solid #71927c;border-radius:18px;padding:10px;font-size:18px;cursor:pointer}.choices b{display:block;font-size:44px}
 .switch-character{background:#294b3b;color:#fff;border:1px solid #71927c;border-radius:12px;padding:10px;font:inherit;cursor:pointer}
+/* Fit the game viewport on tablets and short landscape screens. */
+body{padding:8px;min-height:100dvh;align-items:flex-start}
+main{min-width:0;gap:8px}
+.arena{width:min(100%, calc(max(140px, 100dvh - 250px) * 1.5));align-self:center;flex-shrink:0}
+.controls{padding:0 6px 4px}
+.joy{width:clamp(80px,19dvh,142px);height:clamp(80px,19dvh,142px)}
+.stick{width:42%;height:42%;left:29%;top:29%}
+.action{width:clamp(70px,15dvh,112px);height:clamp(70px,15dvh,112px)}
+@media(max-height:550px) and (orientation:landscape){
+main{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:5px;max-width:900px}
+header,.switch-character,footer{grid-column:1/-1}
+.arena{width:min(100%,calc(max(100px,100dvh - 135px) * 1.5));justify-self:center}
+.controls{flex-direction:column;justify-content:center;gap:8px}
+footer{padding:0}
+}
 </style>
 </head>
 <body>
