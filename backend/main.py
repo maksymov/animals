@@ -23,15 +23,16 @@ connections: dict[str, WebSocket] = {}
 rabbit = {"x": 545.0, "y": 240.0}
 animals = {}
 RABBIT_SPOTS = [(540, 100), (560, 365), (350, 140), (150, 340), (610, 245), (380, 365)]
-WORLD_WIDTH = 720
-WORLD_HEIGHT = 480
+WORLD_WIDTH = 1440
+WORLD_HEIGHT = 960
 PLAYER_SPEED = 190.0
+BANANA_TREES = [(850, 180), (1200, 350), (450, 700), (1050, 760)]
 
 
 def game_state() -> dict:
     return {
         "type": "state",
-        "players": [dict(player) for player in players.values()],
+        "players": [{**player, "boost_left": max(0, player.get("boost_until", 0) - time.monotonic())} for player in players.values()],
         "rabbit": dict(rabbit),
         "animals": {kind: dict(animal) for kind, animal in animals.items()},
     }
@@ -114,6 +115,7 @@ async def game_websocket(websocket: WebSocket):
                 kind = message.get("kind")
                 if kind in ("rabbit", "bear", "hedgehog", "squirrel", "monkey", "bird", "donkey", "cat"):
                     player["kind"] = kind
+                    player["boost_until"] = 0
                     await broadcast_state()
             elif message_type == "move":
                 try:
@@ -130,11 +132,17 @@ async def game_websocket(websocket: WebSocket):
                 now = time.monotonic()
                 delta = min(max(now - last_update, 0.0), 0.1)
                 last_update = now
-                player["x"] = max(35.0, min(WORLD_WIDTH - 35.0, player["x"] + move_x * PLAYER_SPEED * delta))
-                player["y"] = max(42.0, min(WORLD_HEIGHT - 35.0, player["y"] + move_y * PLAYER_SPEED * delta))
+                speed = PLAYER_SPEED * (2 if player.get("boost_until", 0) > now and player["kind"] == "monkey" else 1)
+                player["x"] = max(35.0, min(WORLD_WIDTH - 35.0, player["x"] + move_x * speed * delta))
+                player["y"] = max(42.0, min(WORLD_HEIGHT - 35.0, player["y"] + move_y * speed * delta))
                 await broadcast_state()
 
             elif message_type == "act":
+                if player["kind"] == "monkey" and any((player["x"]-x)**2 + (player["y"]-y)**2 < 75**2 for x,y in BANANA_TREES):
+                    if player.get("boost_until", 0) <= time.monotonic():
+                        player["boost_until"] = time.monotonic() + 5
+                    await broadcast_state()
+                    continue
                 target = min([rabbit, *animals.values()], key=lambda a: (player["x"] - a["x"]) ** 2 + (player["y"] - a["y"]) ** 2)
                 distance = ((player["x"] - target["x"]) ** 2 + (player["y"] - target["y"]) ** 2) ** 0.5
                 if distance < 68:
