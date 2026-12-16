@@ -100,6 +100,15 @@ function draw(){
   else {for(const [dx,dy,r] of [[-18,-10,22],[18,-10,22],[0,-29,26],[0,0,23]]){ctx.beginPath();ctx.arc(x+dx,y+dy,r,0,Math.PI*2);ctx.fill()}}
   ctx.font='15px system-ui';ctx.textAlign='center';for(const [dx,dy] of [[-17,-13],[12,-25],[15,5]])ctx.fillText(kind==='apple'?(dx<0?'🍏':'🍎'):kind==='oak'?'🌰':'•',x+dx,y+dy);
  }
+ // Decorative pond: no player or NPC state.
+ ctx.save();ctx.translate(490,300);
+ ctx.fillStyle='#729b78';ctx.beginPath();ctx.ellipse(0,0,66,38,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#58a9c5';ctx.beginPath();ctx.ellipse(0,0,59,32,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle='#a4dce2';ctx.lineWidth=1.5;for(const [x,y] of [[-32,-10],[12,15],[30,-15]]){ctx.beginPath();ctx.moveTo(x-7,y);ctx.quadraticCurveTo(x,y+3,x+7,y);ctx.stroke()}
+ for(const [x,y] of [[-24,12],[24,-9]]){ctx.fillStyle='#438b4b';ctx.beginPath();ctx.ellipse(x,y,10,6,0,.25,Math.PI*2-.25);ctx.lineTo(x,y);ctx.fill()}
+ ctx.fillStyle='#f5c4dd';ctx.beginPath();ctx.arc(-24,10,3,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#75bd45';ctx.fillRect(21,-12,7,5);ctx.fillRect(20,-13,3,3);ctx.fillRect(26,-13,3,3);ctx.fillStyle='#253e29';ctx.fillRect(21,-12,1,1);ctx.fillRect(27,-12,1,1);
+ ctx.restore();
  for(const [kind,a] of Object.entries(animals)){drawAnimal(a.x,a.y,kind);ctx.fillStyle='#fff0bd';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(names[kind],a.x,a.y+35)}
  ctx.fillStyle='#f3d47b';ctx.beginPath();ctx.arc(rabbit.x,rabbit.y+30,27,0,Math.PI*2);ctx.fill();ctx.fillStyle='#6c5834';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('заяц',rabbit.x,rabbit.y+52);
  drawAnimal(rabbit.x,rabbit.y,'rabbit');
