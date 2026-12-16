@@ -45,10 +45,12 @@ footer{font-size:12px;text-align:center;color:#8da99a;padding-bottom:8px}
 <script>
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),scoreEl=document.getElementById('score'),hint=document.getElementById('hint');
-const W=720,H=480,player={x:125,y:240,r:22},rabbit={x:545,y:240,r:20},keys={x:0,y:0};
+const W=1440,H=960,player={x:125,y:240,r:22},rabbit={x:545,y:240,r:20},keys={x:0,y:0};
 let animals={},chosen=null;
 const names={bear:'медведь',hedgehog:'ёжик',squirrel:'белочка'};
 const trees=[[100,100,'apple'],[255,75,'oak'],[440,80,'pine'],[650,100,'apple'],[100,405,'pine'],[400,415,'apple'],[650,410,'oak']];
+const bananaTrees=[[850,180],[1200,350],[450,700],[1050,760]];
+trees.push([800,450,'apple'],[1300,150,'pine'],[200,680,'oak'],[700,800,'apple'],[1300,850,'oak'],[900,550,'pine']);
 const bushes=[[65,75,28],[230,90,23],[390,65,30],[650,100,25],[80,390,34],[300,400,25],[500,390,32],[650,330,28],[360,250,17]];
 let players=[],playerId=null,socket=null,connected=false,joyActive=false,lastSend=0,lastDraw=0,statusText='Подключаемся к общей игре…';
 const pressed=new Set();
@@ -91,7 +93,7 @@ function drawAnimal(x,y,kind){
  ctx.restore();
 }
 function draw(){
- ctx.clearRect(0,0,W,H);ctx.fillStyle='#315a43';ctx.fillRect(0,0,W,H);
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.translate(-Math.max(0,Math.min(W-canvas.width,player.x-canvas.width/2)),-Math.max(0,Math.min(H-canvas.height,player.y-canvas.height/2)));ctx.fillStyle='#315a43';ctx.fillRect(0,0,W,H);
  for(let y=18;y<H;y+=36)for(let x=18;x<W;x+=36){ctx.fillStyle=((x+y)/36)%2?'#386447':'#345f46';ctx.fillRect(x,y,2,2)}
  ctx.strokeStyle='#52785a';ctx.lineWidth=2;ctx.setLineDash([5,10]);ctx.strokeRect(15,15,W-30,H-30);ctx.setLineDash([]);
  bushes.forEach(([x,y,r])=>{ctx.fillStyle='#234b38';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#477b4e';ctx.beginPath();ctx.arc(x-5,y-6,r*.65,0,Math.PI*2);ctx.fill()});
@@ -102,6 +104,7 @@ function draw(){
   else {for(const [dx,dy,r] of [[-18,-10,22],[18,-10,22],[0,-29,26],[0,0,23]]){ctx.beginPath();ctx.arc(x+dx,y+dy,r,0,Math.PI*2);ctx.fill()}}
   ctx.font='15px system-ui';ctx.textAlign='center';for(const [dx,dy] of [[-17,-13],[12,-25],[15,5]])ctx.fillText(kind==='apple'?(dx<0?'🍏':'🍎'):kind==='oak'?'🌰':'•',x+dx,y+dy);
  }
+ for(const [x,y] of bananaTrees){ctx.fillStyle='#805333';ctx.fillRect(x-7,y-25,14,55);ctx.fillStyle='#478d49';for(const dx of [-25,0,25]){ctx.beginPath();ctx.ellipse(x+dx,y-30,29,13,dx*.025,0,Math.PI*2);ctx.fill()}ctx.font='23px system-ui';ctx.textAlign='center';ctx.fillText('🍌🍌',x,y-8)}
  // Decorative pond: no player or NPC state.
  ctx.save();ctx.translate(490,300);
  ctx.fillStyle='#729b78';ctx.beginPath();ctx.ellipse(0,0,66,38,0,0,Math.PI*2);ctx.fill();
@@ -117,7 +120,10 @@ function draw(){
  for(const p of players){drawAnimal(p.x,p.y,p.kind||'rabbit');ctx.fillStyle=p.id===playerId?'#fff0bd':'#d8e8d8';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(p.id===playerId?'Ты':'Игрок',p.x,p.y-34)}
  const me=players.find(p=>p.id===playerId);
  const d=me?Math.min(...[rabbit,...Object.values(animals)].map(a=>Math.hypot(me.x-a.x,me.y-a.y))):999;
+ ctx.restore();
  if(!connected)hint.textContent=statusText;
+ else if(me?.kind==='monkey' && me.boost_left>0)hint.textContent='⚡ Ускорение: '+Math.ceil(me.boost_left)+' сек.';
+ else if(me?.kind==='monkey' && bananaTrees.some(([x,y])=>Math.hypot(me.x-x,me.y-y)<75))hint.textContent='🍌 Нажми «Действие», чтобы съесть банан';
  else if(d<65)hint.textContent='Ты рядом! Нажми «Действие»';
  else hint.textContent='Найди зайчика вместе с другими игроками';
 }
