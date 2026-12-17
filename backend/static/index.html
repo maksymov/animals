@@ -44,7 +44,7 @@ header,.switch-character,footer{grid-column:1/-1}
 .controls{flex-direction:column;justify-content:center;gap:8px}
 footer{padding:0}
 }
-#shop{position:fixed;inset:0;z-index:6;background:#101d19ee;overflow:auto;padding:20px;text-align:center}#shop[hidden]{display:none}#shop-items{display:grid;grid-template-columns:repeat(2,minmax(100px,160px));justify-content:center;gap:12px;margin:16px auto}#shop-items button{background:#294b3b;color:white;border:1px solid #71927c;border-radius:16px;padding:15px;font:inherit}#shop-items b{display:block;font-size:34px}#shop-items button:disabled{opacity:.55}</style>
+#shop{position:fixed;inset:0;z-index:6;background:#101d19ee;overflow:auto;padding:20px;text-align:center}#shop[hidden]{display:none}#shop-items{display:grid;grid-template-columns:repeat(2,minmax(100px,160px));justify-content:center;gap:12px;margin:16px auto}#shop-items button{background:#294b3b;color:white;border:1px solid #71927c;border-radius:16px;padding:15px;font:inherit}#shop-items b{display:block;font-size:34px}#shop-items button:disabled{opacity:.55}.arrows{display:grid;grid-template-columns:repeat(3,34px);gap:3px;touch-action:none}.arrows button{height:34px;background:#294b3b;color:white;border:1px solid #71927c;border-radius:8px;font-size:20px;touch-action:none;user-select:none}.arrows button:first-child{grid-column:2}.arrows button:nth-child(2){grid-column:1}.controls{flex-wrap:wrap;gap:8px}</style>
 </head>
 <body>
 <div class="chooser" id="chooser"><h1>🌳 Выбери персонажа</h1><div class="choices"><button data-kind="squirrel"><b>🐿️</b>Белочка</button><button data-kind="hedgehog"><b>🦔</b>Ёжик</button><button data-kind="rabbit"><b>🐰</b>Зайчик</button><button data-kind="bear"><b>🐻</b>Медведь</button><button data-kind="monkey"><b>🐒</b>Обезьянка</button><button data-kind="bird"><b>🐦</b>Птичка</button><button data-kind="donkey"><b>🫏</b>Ишак</button><button data-kind="cat"><b>🐱</b>Котик</button></div><button class="switch-character" id="cancel-choice" style="display:none;margin-top:12px">Назад в игру</button></div><main>
@@ -53,7 +53,7 @@ footer{padding:0}
 <button id="exit-arena" class="switch-character" hidden>Вернуться в лес</button><section class="arena"><canvas id="game" width="720" height="480" aria-label="Игровое поле"></canvas><div class="hint" id="hint">Подойди к зайчику и нажми «Действие»</div></section>
 <section class="controls">
 <div class="joy-wrap"><div class="joy" id="joy"><div class="stick" id="stick"></div></div><div class="label">ДЖОЙСТИК</div></div>
-<button class="action" id="action">🐾<small>ДЕЙСТВИЕ</small></button>
+<div class="arrows" aria-label="Стрелки управления"><button data-dir="arrowup">↑</button><button data-dir="arrowleft">←</button><button data-dir="arrowdown">↓</button><button data-dir="arrowright">→</button></div><button class="action" id="action">🐾<small>ДЕЙСТВИЕ</small></button>
 </section>
 <footer>На компьютере: WASD или стрелки · Пробел — действие</footer>
 </main>
@@ -153,7 +153,6 @@ function draw(){
  if(!connected)hint.textContent=statusText;
  else if(me?.kind==='monkey' && me.boost_left>0)hint.textContent='⚡ Ускорение: '+Math.ceil(me.boost_left)+' сек.';
  else if(me?.kind==='monkey' && bananaTrees.some(([x,y])=>Math.hypot(me.x-x,me.y-y)<75))hint.textContent='🍌 Нажми «Действие», чтобы съесть банан';
- else if(me?.notice)hint.textContent=me.notice;
  else if(me&&Math.hypot(me.x-580,me.y-300)<70)hint.textContent="🌀 Нажми «Действие», чтобы войти";
  else if(d<65)hint.textContent='Ты рядом! Нажми «Действие»';
  else hint.textContent='Найди зайчика вместе с другими игроками';
@@ -184,9 +183,16 @@ function joyMove(e){
  stick.style.transform='translate('+dx+'px,'+dy+'px)';keys.x=dx/max;keys.y=dy/max;
 }
 function joyEnd(){joyActive=false;stick.style.transform='translate(0,0)';updateKeys()}
-joy.addEventListener('pointerdown',e=>{joyActive=true;joy.setPointerCapture(e.pointerId);joyMove(e)});
+joy.addEventListener('pointerdown',e=>{joyActive=true;try{joy.setPointerCapture(e.pointerId)}catch{}joyMove(e)});
 joy.addEventListener('pointermove',e=>{if(joyActive)joyMove(e)});
-joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+joy.addEventListener('lostpointercapture',joyEnd);joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+document.querySelectorAll('[data-dir]').forEach(b=>{
+ const start=e=>{e.preventDefault();pressed.add(b.dataset.dir);updateKeys();if(e.pointerId!==undefined)try{b.setPointerCapture(e.pointerId)}catch{}};
+ const end=()=>{pressed.delete(b.dataset.dir);updateKeys()};
+ if(window.PointerEvent){b.addEventListener('pointerdown',start);for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,end)}
+ else{b.addEventListener('touchstart',start,{passive:false});b.addEventListener('touchend',end);b.addEventListener('touchcancel',end);b.addEventListener('mousedown',start);window.addEventListener('mouseup',end)}
+});
+if(!window.PointerEvent){joy.addEventListener('touchstart',e=>{e.preventDefault();joyActive=true;joyMove(e.touches[0])},{passive:false});joy.addEventListener('touchmove',e=>{e.preventDefault();if(joyActive)joyMove(e.touches[0])},{passive:false});joy.addEventListener('touchend',joyEnd);joy.addEventListener('touchcancel',joyEnd)}
 window.addEventListener('keydown',e=>{
  if(!shop.hidden)return;
  const k=e.key.toLowerCase();
