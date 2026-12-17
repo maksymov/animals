@@ -51,7 +51,7 @@ footer{padding:0}
 <header><div><h1>🐾 Лесная встреча</h1><div class="sub">Найди зайчика и поздоровайся!</div></div><div class="score">Встречи: <span id="score">0</span> · 🪙 <span id="coins">0</span></div></header><button class="switch-character" id="account-open">👤 Аккаунт</button><div id="account" hidden><h1>👤 Личный аккаунт</h1><p>Используй игровой ник, не настоящее имя. Придумай отдельный пароль.</p><input id="nick" placeholder="Никнейм" maxlength="24" autocomplete="username"><input id="password" type="password" placeholder="Пароль от 8 символов" maxlength="128" autocomplete="current-password"><button class="switch-character" id="register">Создать аккаунт</button> <button class="switch-character" id="login">Войти</button><p id="account-notice"></p><button class="switch-character" id="account-close">Назад в игру</button></div>
 <button class="switch-character" id="open-shop">🎀 Магазин и гардероб</button><div id="shop" hidden><h1>🛍️ Лесной бутик</h1><p>🪙 <span id="shop-balance">0</span> лесиков</p><div id="shop-items"></div><h2>🏡 Недвижимость</h2><div id="home-items" class="choices" style="justify-content:center;margin:auto"></div><h2>✨ Ивенты</h2><div id="event-items" class="choices" style="justify-content:center;margin:auto"></div><p id="shop-notice"></p><button class="switch-character" id="remove-outfit">Снять наряд</button> <button class="switch-character" id="close-shop">Назад в игру</button></div><button class="switch-character" id="switch-character">🐾 Сменить персонажа</button>
 <button id="exit-home" class="switch-character" hidden>🚪 Выйти из жилья</button><button id="exit-arena" class="switch-character" hidden>Вернуться в лес</button><section class="arena"><canvas id="game" width="720" height="480" aria-label="Игровое поле"></canvas><div class="hint" id="hint">Подойди к зайчику и нажми «Действие»</div></section>
-<section class="controls">
+<div id="food-shop" hidden style="background:#294b3b;padding:12px;text-align:center;border-radius:8px"><h2>🐿️ Лесная лавка</h2><p>🍌 Банан — 5 лесиков · скорость ×2, 15 сек.</p><button class="switch-character" id="buy-banana">Купить банан</button><p>🫐 Ягодка — 10 лесиков · невидимость, 20 сек.</p><button class="switch-character" id="buy-berry">Купить ягодку</button><p id="food-notice"></p><button class="switch-character" id="food-close">Выйти</button></div><section class="controls">
 <div class="joy-wrap"><div class="joy" id="joy"><div class="stick" id="stick"></div></div><div class="label">ДЖОЙСТИК</div></div>
 <div class="arrows" aria-label="Стрелки управления"><button data-dir="arrowup">↑</button><button data-dir="arrowleft">←</button><button data-dir="arrowdown">↓</button><button data-dir="arrowright">→</button></div><button class="action" id="action">🐾<small>ДЕЙСТВИЕ</small></button>
 </section>
@@ -122,9 +122,10 @@ function drawAnimal(x,y,kind,outfit){
 function coin(x,y){const w=4+Math.round(Math.abs(Math.sin(performance.now()/220))*8);px(x-w/2-2,y-8,w+4,12,'#a86c29');px(x-w/2,y-10,w,14,'#efb83f');px(x-w/2+2,y-8,Math.max(2,w-4),8,'#ffe68a')}
 function pixelTree(x,y,kind){px(x-12,y+24,24,8,'#527d43');px(x-8,y-8,16,36,'#85573e');px(x-4,y,4,24,'#bc8854');for(let i=0;i<5;i++){let w=kind==='pine'?16+i*12:[32,56,72,72,48][i];px(x-w/2,y-52+i*12,w,12,'#326747');px(x-w/2+4,y-52+i*12,w-8,8,['#83b65a','#72a84d','#619b4b','#508b45','#437d40'][i])}if(kind==='apple')for(const [dx,dy] of [[-20,-22],[12,-32],[20,-8]]){px(x+dx,y+dy,8,8,'#c94f48');px(x+dx,y+dy,3,3,'#ff9b76');px(x+dx+4,y+dy-3,4,3,'#365b39')}}
 function pixelHouse(x,y,villa){let w=villa?104:76;px(x-w/2,y-54,w,54,'#e9c59a');for(let i=0;i<6;i++)px(x-w/2+i*5-8,y-58-i*5,w+16-i*10,6,'#a95d57');px(x-10,y-30,20,30,'#78543f');for(const d of [-w/2+8,w/2-24]){px(x+d,y-42,16,16,'#6b8993');px(x+d+2,y-40,12,12,'#b9e2d8');px(x+d+7,y-40,2,12,'#e9c59a')}px(x-14,y,28,5,'#b6a481')}
+const foodShop=document.getElementById("food-shop");for(const item of ["banana","berry"])document.getElementById("buy-"+item).onclick=()=>send({type:"food",item});document.getElementById("food-close").onclick=()=>foodShop.hidden=true;
 function draw(){
  const self=players.find(p=>p.id===playerId);
- document.getElementById("coins").textContent=self?.coins||0;
+ document.getElementById("coins").textContent=self?.coins||0;document.getElementById("food-notice").textContent=self?.shop_notice||"";
  document.getElementById("exit-home").hidden=!self?.home;
  if(self?.home&&homes[self.home]){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#c9a780";ctx.fillRect(0,0,720,480);ctx.fillStyle="#f3dfc4";ctx.fillRect(30,30,660,420);ctx.strokeStyle="#956b55";ctx.lineWidth=8;ctx.strokeRect(30,30,660,420);ctx.font="65px system-ui";ctx.textAlign="center";ctx.fillText("🛏️",140,150);ctx.fillText("🛋️",360,150);ctx.fillText("🪴",570,150);ctx.fillText("🚪",360,430);if(self.home!=="flat"){ctx.fillText("🍽️",140,330);ctx.fillText("🪑",570,330)}if(self.home==="villa")ctx.fillText("🌷🌳",360,260);drawAnimal(360,310,self.kind,self.outfit);hint.textContent="Твоё жильё · "+homes[self.home][1];return;}
 
@@ -141,6 +142,7 @@ function draw(){
  for(const x of [780,960,1140]){ctx.fillStyle="#dfc7ae";ctx.fillRect(x,0,160,115);ctx.strokeStyle="#8c7563";ctx.strokeRect(x,0,160,115);for(let row=0;row<2;row++)for(let col=0;col<4;col++){ctx.fillStyle="#8ab8d3";ctx.fillRect(x+12+col*36,12+row*30,24,19)}for(const dx of [8,128]){ctx.fillStyle="#d9d3bd";ctx.fillRect(x+dx,105,24,38);ctx.fillStyle="#755746";ctx.fillRect(x+dx,78,24,37)}}
  for(const id of ["house","villa"]){const [emoji,name,price,x,y]=homes[id];ctx.font="80px system-ui";ctx.textAlign="center";pixelHouse(x,y,id==="villa");ctx.font="14px system-ui";ctx.fillStyle="#fff";ctx.fillText(name+" · "+price+" 🪙",x,y+22)}
  ctx.font="16px system-ui";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText("Квартиры · 100 🪙",1050,165);
+ pixelHouse(350,650,true);px(302,590,96,12,"#e4a65e");ctx.fillStyle="#fff4ce";ctx.font="bold 14px system-ui";ctx.textAlign="center";ctx.fillText("ЛЕСНАЯ ЛАВКА",350,600);drawAnimal(380,650,"squirrel");ctx.fillText("🍌 🫐",350,670);
  // Decorative pond: no player or NPC state.
  ctx.save();ctx.translate(490,300);
  ctx.fillStyle='#729b78';ctx.beginPath();ctx.ellipse(0,0,66,38,0,0,Math.PI*2);ctx.fill();
@@ -153,7 +155,7 @@ function draw(){
  for(const [kind,a] of Object.entries(animals)){drawAnimal(a.x,a.y,kind);ctx.fillStyle='#fff0bd';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(names[kind],a.x,a.y+35)}
  ctx.fillStyle='#f3d47b';ctx.beginPath();ctx.arc(rabbit.x,rabbit.y+30,27,0,Math.PI*2);ctx.fill();ctx.fillStyle='#6c5834';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('заяц',rabbit.x,rabbit.y+52);
  drawAnimal(rabbit.x,rabbit.y,'rabbit');
- for(const p of players.filter(p=>!p.arena&&!p.home)){drawAnimal(p.x,p.y,p.kind||'rabbit',p.outfit);ctx.fillStyle=p.id===playerId?'#fff0bd':'#d8e8d8';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(p.id===playerId?'Ты':'Игрок',p.x,p.y-34)}
+ for(const p of players.filter(p=>!p.arena&&!p.home&&(p.id===playerId||!p.invisible_left))){drawAnimal(p.x,p.y,p.kind||'rabbit',p.outfit);ctx.fillStyle=p.id===playerId?'#fff0bd':'#d8e8d8';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(p.id===playerId?'Ты':'Игрок',p.x,p.y-34)}
  ctx.font="21px system-ui";ctx.textAlign="center";for(const c of forestCoins)coin(c.x,c.y);
  if(forestEvent.left>0&&forestEvent.kind==="rain"){ctx.font="20px system-ui";ctx.textAlign="center";for(const c of forestEvent.coins||[])coin(c.x,c.y)}
  const me=players.find(p=>p.id===playerId);
@@ -161,6 +163,8 @@ function draw(){
  ctx.restore();
  if(forestEvent.left>0){const elapsed=30-forestEvent.left;ctx.save();ctx.textAlign="center";if(forestEvent.kind==="whale"){ctx.font="170px system-ui";ctx.fillText("🐋",820-elapsed*30,160+Math.sin(elapsed)*20)}if(forestEvent.kind==="spark"){for(let i=0;i<48;i++){const a=i*2.39996,r=35+((elapsed*85+i*17)%330);ctx.fillStyle="hsl("+((i*47)%360)+",85%,65%)";ctx.beginPath();ctx.arc(360+Math.cos(a)*r,240+Math.sin(a)*r,3+i%4,0,Math.PI*2);ctx.fill()}}if(forestEvent.kind==="rain"){ctx.font="18px system-ui";for(let i=0;i<18;i++)ctx.fillText("🪙",(i*83)%720,(elapsed*90+i*53)%480)}ctx.restore();hint.textContent=eventItems[forestEvent.kind][1]+" · "+Math.ceil(forestEvent.left)+" сек.";return;}
  if(!connected)hint.textContent=statusText;
+ else if(me?.invisible_left>0||me?.food_speed_left>0)hint.textContent="✨ "+(me.invisible_left>0?"Невидимость: "+Math.ceil(me.invisible_left)+" сек. ":"")+(me.food_speed_left>0?"Скорость: "+Math.ceil(me.food_speed_left)+" сек.":"");
+ else if(me&&Math.hypot(me.x-350,me.y-650)<100)hint.textContent="🛒 Нажми «Действие», чтобы открыть лавку";
  else if(me?.kind==='monkey' && me.boost_left>0)hint.textContent='⚡ Ускорение: '+Math.ceil(me.boost_left)+' сек.';
  else if(me?.kind==='monkey' && bananaTrees.some(([x,y])=>Math.hypot(me.x-x,me.y-y)<75))hint.textContent='🍌 Нажми «Действие», чтобы съесть банан';
  else if(me&&Math.hypot(me.x-580,me.y-300)<70)hint.textContent="🌀 Нажми «Действие», чтобы войти";
@@ -182,7 +186,7 @@ function frame(t){
  requestAnimationFrame(frame)
 }
 document.getElementById("exit-arena").addEventListener("click",()=>send({type:"leave"}));
-function act(){const me=players.find(p=>p.id===playerId);if(me&&!me.arena&&!me.home){for(const [item,[emoji,name,price,x,y]] of Object.entries(homes)){if((item==="flat"?[800,920,980,1100,1160,1280].some(px=>Math.hypot(me.x-px,me.y-125)<48):Math.hypot(me.x-x,me.y-y)<65)){if(me.homes?.includes(item))send({type:"home_enter",item});else{shop.hidden=false;refreshShop()}return}}}send({type:"act"})}
+function act(){const me=players.find(p=>p.id===playerId);if(me&&!me.arena&&!me.home){if(Math.hypot(me.x-350,me.y-650)<100){pressed.clear();joyEnd();foodShop.hidden=false;return}for(const [item,[emoji,name,price,x,y]] of Object.entries(homes)){if((item==="flat"?[800,920,980,1100,1160,1280].some(px=>Math.hypot(me.x-px,me.y-125)<48):Math.hypot(me.x-x,me.y-y)<65)){if(me.homes?.includes(item))send({type:"home_enter",item});else{shop.hidden=false;refreshShop()}return}}}send({type:"act"})}
 const actionButton=document.getElementById('action');
 actionButton.addEventListener('pointerdown',e=>{e.preventDefault();act()});
 actionButton.addEventListener('click',e=>{if(e.detail===0)act()});
@@ -204,7 +208,7 @@ document.querySelectorAll('[data-dir]').forEach(b=>{
 });
 if(!window.PointerEvent){joy.addEventListener('touchstart',e=>{e.preventDefault();joyActive=true;joyMove(e.touches[0])},{passive:false});joy.addEventListener('touchmove',e=>{e.preventDefault();if(joyActive)joyMove(e.touches[0])},{passive:false});joy.addEventListener('touchend',joyEnd);joy.addEventListener('touchcancel',joyEnd)}
 window.addEventListener('keydown',e=>{
- if(!shop.hidden||!account.hidden)return;
+ if(!shop.hidden||!account.hidden||!foodShop.hidden)return;
  const k=e.key.toLowerCase();
  if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){e.preventDefault();pressed.add(k);updateKeys()}
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)act()}
