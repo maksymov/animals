@@ -129,7 +129,7 @@ def game_state() -> dict:
         "event": {**event,"left":max(0,event["until"]-time.monotonic())},
         "forest_coins": forest_coins,
         "round_left": max(0,round_end-time.monotonic()), "stars": stars,
-        "players": [{**player, "boost_left": max(0, player.get("boost_until", 0) - time.monotonic())} for player in players.values()],
+        "players": [{**player, "invisible_left": max(0,player.get("invisible_until",0)-time.monotonic()), "food_speed_left": max(0,player.get("food_speed_until",0)-time.monotonic()), "boost_left": max(0, player.get("boost_until", 0) - time.monotonic())} for player in players.values()],
         "rabbit": dict(rabbit),
         "animals": {kind: dict(animal) for kind, animal in animals.items()},
     }
@@ -215,6 +215,17 @@ async def game_websocket(websocket: WebSocket):
 
             tick()
             message_type = message.get("type")
+            if message_type == "food":
+                item=message.get("item")
+                if item in ("banana","berry") and not player["arena"] and not player["home"] and (player["x"]-350)**2+(player["y"]-650)**2<100**2:
+                    price=5 if item=="banana" else 10
+                    if player["coins"]>=price:
+                        player["coins"]-=price
+                        player["food_speed_until" if item=="banana" else "invisible_until"]=time.monotonic()+(15 if item=="banana" else 20)
+                        player["shop_notice"]="Способность активирована!"
+                    else: player["shop_notice"]="Не хватает лесиков"
+                await broadcast_state()
+                continue
             if message_type in ("register","login"):
                 try:
                     await authenticate(player_id,message)
@@ -297,7 +308,7 @@ async def game_websocket(websocket: WebSocket):
                 now = time.monotonic()
                 delta = min(max(now - last_update, 0.0), 0.1)
                 last_update = now
-                speed = PLAYER_SPEED * (2 if player.get("boost_until", 0) > now and player["kind"] == "monkey" else 1)
+                speed = PLAYER_SPEED * (2 if player.get("boost_until", 0) > now and player["kind"] == "monkey" or (not player["arena"] and player.get("food_speed_until",0)>now) else 1)
                 player["x"] = max(35.0, min((720 if player["arena"] else WORLD_WIDTH) - 35.0, player["x"] + move_x * speed * delta))
                 player["y"] = max(42.0, min((480 if player["arena"] else WORLD_HEIGHT) - 35.0, player["y"] + move_y * speed * delta))
                 if not player["arena"] and not player["home"]:
