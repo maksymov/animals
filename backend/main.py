@@ -27,6 +27,7 @@ stars = []
 EVENTS = {"whale":100,"spark":75,"rainbow":50,"rain":150}
 event = {"kind":"","until":0,"coins":[],"duration":30}
 next_free_rain = time.monotonic()+5*3600
+forest_coins = [dict(x=random.randint(60,1380),y=random.randint(260,900)) for _ in range(8)]
 HOMES = {"flat":100,"house":250,"villa":500}
 PRICES = {"bow":10,"scarf":15,"hat":20,"crown":50}
 
@@ -61,6 +62,7 @@ def game_state() -> dict:
     return {
         "type": "state",
         "event": {**event,"left":max(0,event["until"]-time.monotonic())},
+        "forest_coins": forest_coins,
         "round_left": max(0,round_end-time.monotonic()), "stars": stars,
         "players": [{**player, "boost_left": max(0, player.get("boost_until", 0) - time.monotonic())} for player in players.values()],
         "rabbit": dict(rabbit),
@@ -222,6 +224,12 @@ async def game_websocket(websocket: WebSocket):
                 speed = PLAYER_SPEED * (2 if player.get("boost_until", 0) > now and player["kind"] == "monkey" else 1)
                 player["x"] = max(35.0, min((720 if player["arena"] else WORLD_WIDTH) - 35.0, player["x"] + move_x * speed * delta))
                 player["y"] = max(42.0, min((480 if player["arena"] else WORLD_HEIGHT) - 35.0, player["y"] + move_y * speed * delta))
+                if not player["arena"] and not player["home"]:
+                    for coin in forest_coins[:]:
+                        if (player["x"]-coin["x"])**2+(player["y"]-coin["y"])**2<28**2:
+                            forest_coins.remove(coin)
+                            player["coins"]+=1
+                            forest_coins.append(dict(x=random.randint(60,1380),y=random.randint(260,900)))
                 if not player["arena"] and event["kind"]=="rain" and event["until"]>now:
                     for coin in event["coins"][:]:
                         if (player["x"]-coin["x"])**2+(player["y"]-coin["y"])**2<30**2:
