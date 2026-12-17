@@ -138,7 +138,7 @@ def game_state() -> dict:
         "event": {**event,"left":max(0,event["until"]-time.monotonic())},
         "forest_coins": forest_coins,
         "round_left": max(0,round_end-time.monotonic()), "stars": stars,
-        "players": [{**player, "fish_wait": max(0,player.get("fish_ready",0)-time.monotonic()), "ride_offer": player["id"] in ride_offers, "riding": player["id"] in rides, "apple_ready": player.get("apple_power",0)>time.monotonic(), "invisible_left": max(0,player.get("invisible_until",0)-time.monotonic()), "food_speed_left": max(0,player.get("food_speed_until",0)-time.monotonic()), "boost_left": max(0, player.get("boost_until", 0) - time.monotonic())} for player in players.values()],
+        "players": [{**player, "honey_left": max(0,player.get("honey_until",0)-time.monotonic()) if player["kind"]=="bear" else 0, "honey_wait": max(0,player.get("honey_ready",0)-time.monotonic()), "fish_wait": max(0,player.get("fish_ready",0)-time.monotonic()), "ride_offer": player["id"] in ride_offers, "riding": player["id"] in rides, "apple_ready": player.get("apple_power",0)>time.monotonic(), "invisible_left": max(0,player.get("invisible_until",0)-time.monotonic()), "food_speed_left": max(0,player.get("food_speed_until",0)-time.monotonic()), "boost_left": max(0, player.get("boost_until", 0) - time.monotonic())} for player in players.values()],
         "rabbit": dict(rabbit),
         "animals": {kind: dict(animal) for kind, animal in animals.items()},
     }
@@ -337,13 +337,13 @@ async def game_websocket(websocket: WebSocket):
                 player["y"] = max(42.0, min((480 if player["arena"] else WORLD_HEIGHT) - 35.0, player["y"] + move_y * speed * delta))
                 if not player["arena"] and not player["home"]:
                     for coin in forest_coins[:]:
-                        if (player["x"]-coin["x"])**2+(player["y"]-coin["y"])**2<28**2:
+                        if (player["x"]-coin["x"])**2+(player["y"]-coin["y"])**2<(150 if player["kind"]=="bear" and player.get("honey_until",0)>now else 28)**2:
                             forest_coins.remove(coin)
                             player["coins"]+=1
                             forest_coins.append(dict(x=random.randint(60,1380),y=random.randint(260,900)))
                 if not player["arena"] and event["kind"]=="rain" and event["until"]>now:
                     for coin in event["coins"][:]:
-                        if (player["x"]-coin["x"])**2+(player["y"]-coin["y"])**2<30**2:
+                        if (player["x"]-coin["x"])**2+(player["y"]-coin["y"])**2<(150 if player["kind"]=="bear" and player.get("honey_until",0)>now else 30)**2:
                             event["coins"].remove(coin)
                             player["coins"]+=1
                 await broadcast_state()
@@ -362,6 +362,13 @@ async def game_websocket(websocket: WebSocket):
                 if not round_end and (player["x"]-580)**2+(player["y"]-300)**2<70**2:
                     player.update(arena=True,x=float(random.randint(80,200)),y=240.,stars=0,notice="",boost_until=0)
                     tick()
+                    await broadcast_state()
+                    continue
+                if player["kind"] == "bear" and (player["x"]-255)**2+(player["y"]-75)**2<85**2:
+                    now=time.monotonic()
+                    if now>=player.get("honey_ready",0):
+                        player["honey_until"]=now+10
+                        player["honey_ready"]=now+40
                     await broadcast_state()
                     continue
                 if player["kind"] == "hedgehog":
