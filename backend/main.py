@@ -1,5 +1,11 @@
 from pathlib import Path
 import random
+import hashlib
+import hmac
+import json
+import asyncio
+from sqlalchemy import text
+from database import engine
 import secrets
 import time
 
@@ -58,6 +64,65 @@ PLAYER_SPEED = 190.0
 BANANA_TREES = [(850, 180), (1200, 350), (450, 700), (1050, 760)]
 
 
+account_ids = {}
+saved = {}
+auth_attempts = {}
+auth_lock = asyncio.Lock()
+fields = ("coins","score","kind","owned","outfit","homes")
+def progress(p):
+    return json.dumps({k:p[k] for k in fields},sort_keys=True)
+@app.on_event("startup")
+async def init_accounts():
+    if engine:
+        async with engine.begin() as c:
+            await c.execute(text("CREATE TABLE IF NOT EXISTS game_accounts (nick VARCHAR(32) PRIMARY KEY, salt VARCHAR(64) NOT NULL, password_hash VARCHAR(128) NOT NULL, progress TEXT NOT NULL)"))
+async def save_accounts():
+    if not engine: return
+    async with auth_lock:
+        for pid,nick in list(account_ids.items()):
+            if pid not in players: continue
+            value=progress(players[pid])
+            if saved.get(pid)==value: continue
+            async with engine.begin() as c:
+                await c.execute(text("UPDATE game_accounts SET progress=:p WHERE nick=:n"),{"p":value,"n":nick})
+            saved[pid]=value
+async def authenticate(pid,msg):
+    p=players[pid]
+    nick=msg.get("nick","")
+    pw=msg.get("password","")
+    if not engine or not isinstance(nick,str) or not isinstance(pw,str) or not 3<=len(nick)<=24 or not all(c.isalnum() or c in "_-" for c in nick) or not 8<=len(pw)<=128:
+        p["account_notice"]="Ник 3–24 символа, пароль от 8 символов; нужна доступная база."
+        return
+    nick=nick.lower()
+    now=time.monotonic()
+    if now-auth_attempts.get(pid,-100)<3:
+        p["account_notice"]="Подожди 3 секунды"
+        return
+    auth_attempts[pid]=now
+    async with auth_lock:
+        if pid in account_ids or nick in account_ids.values():
+            p["account_notice"]="Аккаунт уже используется"
+            return
+        async with engine.begin() as c:
+            row=(await c.execute(text("SELECT salt,password_hash,progress FROM game_accounts WHERE nick=:n"),{"n":nick})).first()
+            if msg["type"]=="register":
+                if row:
+                    p["account_notice"]="Ник занят"
+                    return
+                salt=secrets.token_hex(16)
+                digest=await asyncio.to_thread(lambda:hashlib.scrypt(pw.encode(),salt=bytes.fromhex(salt),n=16384,r=8,p=1).hex())
+                await c.execute(text("INSERT INTO game_accounts VALUES (:n,:s,:h,:p)"),{"n":nick,"s":salt,"h":digest,"p":progress(p)})
+            else:
+                salt=row[0] if row else "00"*16
+                digest=await asyncio.to_thread(lambda:hashlib.scrypt(pw.encode(),salt=bytes.fromhex(salt),n=16384,r=8,p=1).hex())
+                if not row or not hmac.compare_digest(digest,row[1]):
+                    p["account_notice"]="Неверный ник или пароль"
+                    return
+                p.update(json.loads(row[2]))
+        account_ids[pid]=nick
+        saved[pid]=progress(p)
+        p["nick"]=nick
+        p["account_notice"]="Аккаунт подключён"
 def game_state() -> dict:
     return {
         "type": "state",
@@ -71,6 +136,7 @@ def game_state() -> dict:
 
 
 async def broadcast_state() -> None:
+    await save_accounts()
     message = game_state()
     disconnected = []
     for player_id, socket in list(connections.items()):
@@ -81,6 +147,9 @@ async def broadcast_state() -> None:
     for player_id in disconnected:
         connections.pop(player_id, None)
         players.pop(player_id, None)
+        account_ids.pop(player_id,None)
+        saved.pop(player_id,None)
+        auth_attempts.pop(player_id,None)
 
 
 @app.get("/health")
@@ -146,6 +215,13 @@ async def game_websocket(websocket: WebSocket):
 
             tick()
             message_type = message.get("type")
+            if message_type in ("register","login"):
+                try:
+                    await authenticate(player_id,message)
+                except Exception:
+                    player["account_notice"]="Ошибка базы данных"
+                await broadcast_state()
+                continue
             if message_type in ("home_buy","home_enter","home_exit"):
                 item = message.get("item")
                 if message_type == "home_exit":
@@ -268,6 +344,10 @@ async def game_websocket(websocket: WebSocket):
     except WebSocketDisconnect:
         pass
     finally:
+        await save_accounts()
+        account_ids.pop(player_id,None)
+        saved.pop(player_id,None)
+        auth_attempts.pop(player_id,None)
         connections.pop(player_id, None)
         players.pop(player_id, None)
         await broadcast_state()
