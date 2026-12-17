@@ -77,9 +77,9 @@ account_ids = {}
 saved = {}
 auth_attempts = {}
 auth_lock = asyncio.Lock()
-fields = ("coins","score","kind","owned","outfit","homes","avatar")
+fields = ("coins","score","kind","owned","outfit","homes","avatar","created_at")
 def progress(p):
-    return json.dumps({k:p.get(k,"rabbit") if k=="avatar" else p[k] for k in fields},sort_keys=True)
+    return json.dumps({k:p.get(k,"rabbit") if k=="avatar" else p.get(k,0) if k=="created_at" else p[k] for k in fields},sort_keys=True)
 @app.on_event("startup")
 async def init_accounts():
     if engine:
@@ -118,6 +118,7 @@ async def authenticate(pid,msg):
                 if row:
                     p["account_notice"]="Ник занят"
                     return
+                p["created_at"]=int(time.time())
                 salt=secrets.token_hex(16)
                 digest=await asyncio.to_thread(lambda:hashlib.scrypt(pw.encode(),salt=bytes.fromhex(salt),n=16384,r=8,p=1).hex())
                 await c.execute(text("INSERT INTO game_accounts VALUES (:n,:s,:h,:p)"),{"n":nick,"s":salt,"h":digest,"p":progress(p)})
@@ -128,6 +129,9 @@ async def authenticate(pid,msg):
                     p["account_notice"]="Неверный ник или пароль"
                     return
                 p.update(json.loads(row[2]))
+                if not p.get("created_at"):
+                    p["created_at"]=int(time.time())
+                    await c.execute(text("UPDATE game_accounts SET progress=:p WHERE nick=:n"),{"p":progress(p),"n":nick})
         account_ids[pid]=nick
         saved[pid]=progress(p)
         p["nick"]=nick
