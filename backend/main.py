@@ -129,7 +129,7 @@ def game_state() -> dict:
         "event": {**event,"left":max(0,event["until"]-time.monotonic())},
         "forest_coins": forest_coins,
         "round_left": max(0,round_end-time.monotonic()), "stars": stars,
-        "players": [{**player, "invisible_left": max(0,player.get("invisible_until",0)-time.monotonic()), "food_speed_left": max(0,player.get("food_speed_until",0)-time.monotonic()), "boost_left": max(0, player.get("boost_until", 0) - time.monotonic())} for player in players.values()],
+        "players": [{**player, "fish_wait": max(0,player.get("fish_ready",0)-time.monotonic()), "invisible_left": max(0,player.get("invisible_until",0)-time.monotonic()), "food_speed_left": max(0,player.get("food_speed_until",0)-time.monotonic()), "boost_left": max(0, player.get("boost_until", 0) - time.monotonic())} for player in players.values()],
         "rabbit": dict(rabbit),
         "animals": {kind: dict(animal) for kind, animal in animals.items()},
     }
@@ -338,6 +338,14 @@ async def game_websocket(websocket: WebSocket):
                 if not round_end and (player["x"]-580)**2+(player["y"]-300)**2<70**2:
                     player.update(arena=True,x=float(random.randint(80,200)),y=240.,stars=0,notice="",boost_until=0)
                     tick()
+                    await broadcast_state()
+                    continue
+                if player["kind"] == "cat" and (player["x"]-450)**2+(player["y"]-340)**2<125**2:
+                    now=time.monotonic()
+                    if player.get("fish_ready",0)<=now:
+                        player["fish_ready"]=now+40
+                        player["invisible_until"]=now+20
+                        player["notice"]="Рыбка поймана! Невидимость 20 сек."
                     await broadcast_state()
                     continue
                 if player["kind"] == "monkey" and any((player["x"]-x)**2 + (player["y"]-y)**2 < 75**2 for x,y in BANANA_TREES):
