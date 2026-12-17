@@ -24,6 +24,7 @@ rabbit = {"x": 545.0, "y": 240.0}
 animals = {}
 round_end = 0
 stars = []
+PRICES = {"bow":10,"scarf":15,"hat":20,"crown":50}
 
 def tick():
     global round_end, stars
@@ -114,6 +115,7 @@ async def game_websocket(websocket: WebSocket):
         "y": float(random.randint(180, 300)),
         "score": 0,
         "kind": "rabbit",
+        "owned": [], "outfit": "", "shop_notice": "",
         "arena": False, "coins": 0, "stars": 0, "notice": "",
     }
     connections[player_id] = websocket
@@ -134,6 +136,24 @@ async def game_websocket(websocket: WebSocket):
 
             tick()
             message_type = message.get("type")
+            if message_type in ("buy", "equip"):
+                item = message.get("item")
+                if isinstance(item, str) and item in PRICES:
+                    if message_type == "buy" and item not in player["owned"]:
+                        if player["coins"] >= PRICES[item]:
+                            player["coins"] -= PRICES[item]
+                            player["owned"].append(item)
+                            player["shop_notice"] = "Куплено!"
+                        else:
+                            player["shop_notice"] = "Не хватает лесиков"
+                    if item in player["owned"]:
+                        player["outfit"] = item
+                        player["shop_notice"] = "Наряд надет!"
+                elif message_type == "equip" and item == "":
+                    player["outfit"] = ""
+                    player["shop_notice"] = "Наряд снят"
+                await broadcast_state()
+                continue
             if message_type == "leave":
                 player.update(arena=False,x=580.,y=300.)
                 await broadcast_state()
