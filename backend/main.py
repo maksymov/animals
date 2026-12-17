@@ -25,13 +25,17 @@ animals = {}
 round_end = 0
 stars = []
 EVENTS = {"whale":100,"spark":75,"rainbow":50,"rain":150}
-event = {"kind":"","until":0,"coins":[]}
+event = {"kind":"","until":0,"coins":[],"duration":30}
+next_free_rain = time.monotonic()+5*3600
 HOMES = {"flat":100,"house":250,"villa":500}
 PRICES = {"bow":10,"scarf":15,"hat":20,"crown":50}
 
 def tick():
-    global round_end, stars
+    global round_end, stars, next_free_rain
     now = time.monotonic()
+    if now >= next_free_rain and len(players)==1 and event["until"]<=now and not any(p.get("arena") or p.get("home") for p in players.values()):
+        event.update(kind="rain",until=now+25,duration=25,coins=[dict(x=random.randint(50,1390),y=random.randint(50,910)) for _ in range(100)])
+        next_free_rain=now+5*3600
     entrants = [p for p in players.values() if p.get('arena')]
     if round_end and (now >= round_end or not entrants):
         best = max((p['stars'] for p in entrants), default=0)
@@ -168,7 +172,7 @@ async def game_websocket(websocket: WebSocket):
                         player["shop_notice"]="Не хватает лесиков"
                     else:
                         player["coins"]-=EVENTS[item]
-                        event.update(kind=item,until=time.monotonic()+30,coins=[dict(x=random.randint(50,1390),y=random.randint(50,910)) for _ in range(100)] if item=="rain" else [])
+                        event.update(kind=item,until=time.monotonic()+30,duration=30,coins=[dict(x=random.randint(50,1390),y=random.randint(50,910)) for _ in range(100)] if item=="rain" else [])
                         player["shop_notice"]="Ивент запущен!"
                 await broadcast_state()
                 continue
