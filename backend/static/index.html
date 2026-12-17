@@ -139,6 +139,7 @@ function draw(){
  ctx.strokeStyle='#52785a';ctx.lineWidth=2;ctx.setLineDash([5,10]);ctx.strokeRect(15,15,W-30,H-30);ctx.setLineDash([]);
  bushes.forEach(([x,y,r])=>{ctx.fillStyle='#234b38';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#477b4e';ctx.beginPath();ctx.arc(x-5,y-6,r*.65,0,Math.PI*2);ctx.fill()});
  for(const [x,y,kind] of trees)pixelTree(x,y,kind);
+ px(132,645,96,70,"#93613e");for(let j=0;j<3;j++)for(let i=0;i<4;i++){let x=143+i*22,y=653+j*20;px(x,y,8,12,"#ee8c35");px(x+2,y+12,4,4,"#ee8c35");px(x-2,y-5,4,6,"#397a38");px(x+4,y-7,4,8,"#549b43");}ctx.font="14px system-ui";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText("🥕 Морковная грядка",180,735);
  for(const [x,y] of bananaTrees){ctx.fillStyle='#805333';ctx.fillRect(x-7,y-25,14,55);ctx.fillStyle='#478d49';for(const dx of [-25,0,25]){ctx.beginPath();ctx.ellipse(x+dx,y-30,29,13,dx*.025,0,Math.PI*2);ctx.fill()}ctx.font='23px system-ui';ctx.textAlign='center';ctx.fillText('🍌🍌',x,y-8)}
  ctx.save();ctx.translate(580,300);ctx.fillStyle="#563788";ctx.beginPath();ctx.ellipse(0,0,24,35,0,0,Math.PI*2);ctx.fill();ctx.font="30px system-ui";ctx.textAlign="center";ctx.fillText("🌀",0,9);ctx.restore();
  for(const x of [780,960,1140]){ctx.fillStyle="#dfc7ae";ctx.fillRect(x,0,160,115);ctx.strokeStyle="#8c7563";ctx.strokeRect(x,0,160,115);for(let row=0;row<2;row++)for(let col=0;col<4;col++){ctx.fillStyle="#8ab8d3";ctx.fillRect(x+12+col*36,12+row*30,24,19)}for(const dx of [8,128]){ctx.fillStyle="#d9d3bd";ctx.fillRect(x+dx,105,24,38);ctx.fillStyle="#755746";ctx.fillRect(x+dx,78,24,37)}}
@@ -159,7 +160,7 @@ function draw(){
  for(const [kind,a] of Object.entries(animals)){drawAnimal(a.x,a.y,kind);ctx.fillStyle='#fff0bd';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(names[kind],a.x,a.y+35)}
  ctx.fillStyle='#f3d47b';ctx.beginPath();ctx.arc(rabbit.x,rabbit.y+30,27,0,Math.PI*2);ctx.fill();ctx.fillStyle='#6c5834';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('заяц',rabbit.x,rabbit.y+52);
  drawAnimal(rabbit.x,rabbit.y,'rabbit');
- for(const p of players.filter(p=>!p.arena&&!p.home&&(p.id===playerId||!p.invisible_left))){drawAnimal(p.x,p.y,p.kind||'rabbit',p.outfit);ctx.fillStyle=p.id===playerId?'#fff0bd':'#d8e8d8';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(p.id===playerId?'Ты':'Игрок',p.x,p.y-34)}
+ for(const p of players.filter(p=>!p.arena&&!p.home&&(p.id===playerId||!p.invisible_left))){if(p.carrot_left>0){let h=Math.abs(Math.sin(performance.now()/150))*32;for(let i=0;i<3;i++){px(p.x-22-i*7,p.y+12+i*3,12,7,'#fff8e9');}drawAnimal(p.x,p.y-h,p.kind||'rabbit',p.outfit);}else drawAnimal(p.x,p.y,p.kind||'rabbit',p.outfit);ctx.fillStyle=p.id===playerId?'#fff0bd':'#d8e8d8';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(p.id===playerId?'Ты':'Игрок',p.x,p.y-34)}
  ctx.font="21px system-ui";ctx.textAlign="center";for(const c of forestCoins)coin(c.x,c.y);
  if(forestEvent.left>0&&forestEvent.kind==="rain"){ctx.font="20px system-ui";ctx.textAlign="center";for(const c of forestEvent.coins||[])coin(c.x,c.y)}
  const me=players.find(p=>p.id===playerId);
@@ -170,6 +171,8 @@ function draw(){
  else if(me?.riding)hint.textContent="🦔 Едем на ёжике!";
  else if(me?.kind==="hedgehog"&&me.apple_ready)hint.textContent="🍎 Подойди к другу и нажми «Действие», чтобы предложить поездку";
  else if(me?.kind==="hedgehog"&&trees.some(([x,y,k])=>k==="apple"&&Math.hypot(me.x-x,me.y-y)<75))hint.textContent="🍎 Нажми «Действие», чтобы поймать яблоко";
+ else if(me?.carrot_left>0)hint.textContent="🥕 Суперпрыжки: "+Math.ceil(me.carrot_left)+" сек.";
+ else if(me?.kind==="rabbit"&&Math.hypot(me.x-180,me.y-680)<85)hint.textContent=me.carrot_wait>0?"🥕 Морковка через "+Math.ceil(me.carrot_wait)+" сек.":"🥕 Нажми «Действие», чтобы съесть морковку";
  else if(me?.invisible_left>0||me?.food_speed_left>0)hint.textContent="✨ "+(me.invisible_left>0?"Невидимость: "+Math.ceil(me.invisible_left)+" сек. ":"")+(me.food_speed_left>0?"Скорость: "+Math.ceil(me.food_speed_left)+" сек.":"");
  else if(me?.kind==="cat"&&Math.hypot(me.x-450,me.y-340)<125)hint.textContent=me.fish_wait>0?"🐟 Следующая рыбка через "+Math.ceil(me.fish_wait)+" сек.":"🐟 Нажми «Действие», чтобы поймать и съесть рыбку";
  else if(me?.kind==="cat"&&Math.hypot(me.x-450,me.y-340)<115)hint.textContent="🐟 Нажми «Действие», чтобы поймать и съесть рыбку (раз в 40 сек.)";
