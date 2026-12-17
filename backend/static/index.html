@@ -44,12 +44,12 @@ header,.switch-character,footer{grid-column:1/-1}
 .controls{flex-direction:column;justify-content:center;gap:8px}
 footer{padding:0}
 }
-</style>
+#shop{position:fixed;inset:0;z-index:6;background:#101d19ee;overflow:auto;padding:20px;text-align:center}#shop[hidden]{display:none}#shop-items{display:grid;grid-template-columns:repeat(2,minmax(100px,160px));justify-content:center;gap:12px;margin:16px auto}#shop-items button{background:#294b3b;color:white;border:1px solid #71927c;border-radius:16px;padding:15px;font:inherit}#shop-items b{display:block;font-size:34px}#shop-items button:disabled{opacity:.55}</style>
 </head>
 <body>
 <div class="chooser" id="chooser"><h1>🌳 Выбери персонажа</h1><div class="choices"><button data-kind="squirrel"><b>🐿️</b>Белочка</button><button data-kind="hedgehog"><b>🦔</b>Ёжик</button><button data-kind="rabbit"><b>🐰</b>Зайчик</button><button data-kind="bear"><b>🐻</b>Медведь</button><button data-kind="monkey"><b>🐒</b>Обезьянка</button><button data-kind="bird"><b>🐦</b>Птичка</button><button data-kind="donkey"><b>🫏</b>Ишак</button><button data-kind="cat"><b>🐱</b>Котик</button></div><button class="switch-character" id="cancel-choice" style="display:none;margin-top:12px">Назад в игру</button></div><main>
 <header><div><h1>🐾 Лесная встреча</h1><div class="sub">Найди зайчика и поздоровайся!</div></div><div class="score">Встречи: <span id="score">0</span> · 🪙 <span id="coins">0</span></div></header>
-<button class="switch-character" id="switch-character">🐾 Сменить персонажа</button>
+<button class="switch-character" id="open-shop">🎀 Магазин и гардероб</button><div id="shop" hidden><h1>🛍️ Лесной бутик</h1><p>🪙 <span id="shop-balance">0</span> лесиков</p><div id="shop-items"></div><p id="shop-notice"></p><button class="switch-character" id="remove-outfit">Снять наряд</button> <button class="switch-character" id="close-shop">Назад в игру</button></div><button class="switch-character" id="switch-character">🐾 Сменить персонажа</button>
 <button id="exit-arena" class="switch-character" hidden>Вернуться в лес</button><section class="arena"><canvas id="game" width="720" height="480" aria-label="Игровое поле"></canvas><div class="hint" id="hint">Подойди к зайчику и нажми «Действие»</div></section>
 <section class="controls">
 <div class="joy-wrap"><div class="joy" id="joy"><div class="stick" id="stick"></div></div><div class="label">ДЖОЙСТИК</div></div>
@@ -78,6 +78,7 @@ function connect(){
   if(data.type==='welcome'){playerId=data.player_id;if(chosen)send({type:'choose',kind:chosen})}
   if(Array.isArray(data.players)){
    players=data.players;
+   if(!shop.hidden)refreshShop();
    const me=players.find(p=>p.id===playerId);
    if(me){player.x=me.x;player.y=me.y;scoreEl.textContent=me.score}
   }
@@ -89,7 +90,12 @@ function connect(){
  socket.addEventListener('error',()=>{statusText='Ошибка WebSocket. Проверяю соединение…';hint.textContent=statusText;try{socket.close()}catch{}});
 }
 function send(data){if(connected&&socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data))}
-function drawAnimal(x,y,kind){
+const items={bow:["🎀","Бантик",10],scarf:["🧣","Шарфик",15],hat:["🎩","Шляпка",20],crown:["👑","Корона",50]};
+const shop=document.getElementById("shop");
+function refreshShop(){const me=players.find(p=>p.id===playerId);document.getElementById("shop-balance").textContent=me?.coins||0;document.getElementById("shop-notice").textContent=me?.shop_notice||"";for(const b of document.querySelectorAll("[data-item]")){const item=b.dataset.item,owned=me?.owned?.includes(item);b.querySelector("small").textContent=me?.outfit===item?"Надето":owned?"Надеть":items[item][2]+" 🪙";b.disabled=!me||me.outfit===item;}}
+for(const [item,[emoji,name]] of Object.entries(items)){const b=document.createElement("button");b.dataset.item=item;b.innerHTML="<b>"+emoji+"</b>"+name+"<br><small></small>";b.onclick=()=>{const me=players.find(p=>p.id===playerId);send({type:me?.owned?.includes(item)?"equip":"buy",item})};document.getElementById("shop-items").append(b)}
+document.getElementById("open-shop").onclick=()=>{pressed.clear();joyEnd();shop.hidden=false;refreshShop()};document.getElementById("close-shop").onclick=()=>shop.hidden=true;document.getElementById("remove-outfit").onclick=()=>send({type:"equip",item:""});
+function drawAnimal(x,y,kind,outfit){
  ctx.save();ctx.translate(x,y);
  if(kind==='fox'){
   ctx.fillStyle='#e78b45';ctx.beginPath();ctx.ellipse(0,3,21,17,0,0,Math.PI*2);ctx.fill();
@@ -106,13 +112,14 @@ function drawAnimal(x,y,kind){
  }else{
   ctx.font="44px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText({bear:"🐻",hedgehog:"🦔",squirrel:"🐿️",monkey:"🐒",bird:"🐦",donkey:"🫏",cat:"🐱"}[kind]||"🐾",0,0);
  }
+ if(items[outfit]){ctx.font="22px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(items[outfit][0],outfit==="bow"?14:0,outfit==="scarf"?17:kind==="rabbit"?-25:-19)}
  ctx.restore();
 }
 function draw(){
  const self=players.find(p=>p.id===playerId);
  document.getElementById("coins").textContent=self?.coins||0;
  document.getElementById("exit-arena").hidden=!self?.arena;
- if(self?.arena){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#40355e";ctx.fillRect(0,0,720,480);ctx.font="26px system-ui";ctx.textAlign="center";for(const star of stars)ctx.fillText("⭐",star.x,star.y);for(const p of players.filter(p=>p.arena)){drawAnimal(p.x,p.y,p.kind);ctx.fillStyle="#fff";ctx.font="13px system-ui";ctx.fillText((p.id===playerId?"Ты":"Игрок")+" · "+p.stars,p.x,p.y-34)}hint.textContent=roundLeft>0?"⭐ "+self.stars+" · "+Math.ceil(roundLeft)+" сек.":"Ждём второго игрока…";return;}
+ if(self?.arena){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#40355e";ctx.fillRect(0,0,720,480);ctx.font="26px system-ui";ctx.textAlign="center";for(const star of stars)ctx.fillText("⭐",star.x,star.y);for(const p of players.filter(p=>p.arena)){drawAnimal(p.x,p.y,p.kind,p.outfit);ctx.fillStyle="#fff";ctx.font="13px system-ui";ctx.fillText((p.id===playerId?"Ты":"Игрок")+" · "+p.stars,p.x,p.y-34)}hint.textContent=roundLeft>0?"⭐ "+self.stars+" · "+Math.ceil(roundLeft)+" сек.":"Ждём второго игрока…";return;}
 
  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.translate(-Math.max(0,Math.min(W-canvas.width,player.x-canvas.width/2)),-Math.max(0,Math.min(H-canvas.height,player.y-canvas.height/2)));ctx.fillStyle='#315a43';ctx.fillRect(0,0,W,H);
  for(let y=18;y<H;y+=36)for(let x=18;x<W;x+=36){ctx.fillStyle=((x+y)/36)%2?'#386447':'#345f46';ctx.fillRect(x,y,2,2)}
@@ -139,7 +146,7 @@ function draw(){
  for(const [kind,a] of Object.entries(animals)){drawAnimal(a.x,a.y,kind);ctx.fillStyle='#fff0bd';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(names[kind],a.x,a.y+35)}
  ctx.fillStyle='#f3d47b';ctx.beginPath();ctx.arc(rabbit.x,rabbit.y+30,27,0,Math.PI*2);ctx.fill();ctx.fillStyle='#6c5834';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('заяц',rabbit.x,rabbit.y+52);
  drawAnimal(rabbit.x,rabbit.y,'rabbit');
- for(const p of players.filter(p=>!p.arena)){drawAnimal(p.x,p.y,p.kind||'rabbit');ctx.fillStyle=p.id===playerId?'#fff0bd':'#d8e8d8';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(p.id===playerId?'Ты':'Игрок',p.x,p.y-34)}
+ for(const p of players.filter(p=>!p.arena)){drawAnimal(p.x,p.y,p.kind||'rabbit',p.outfit);ctx.fillStyle=p.id===playerId?'#fff0bd':'#d8e8d8';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(p.id===playerId?'Ты':'Игрок',p.x,p.y-34)}
  const me=players.find(p=>p.id===playerId);
  const d=me?Math.min(...[rabbit,...Object.values(animals)].map(a=>Math.hypot(me.x-a.x,me.y-a.y))):999;
  ctx.restore();
@@ -181,6 +188,7 @@ joy.addEventListener('pointerdown',e=>{joyActive=true;joy.setPointerCapture(e.po
 joy.addEventListener('pointermove',e=>{if(joyActive)joyMove(e)});
 joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
 window.addEventListener('keydown',e=>{
+ if(!shop.hidden)return;
  const k=e.key.toLowerCase();
  if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){e.preventDefault();pressed.add(k);updateKeys()}
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)act()}
