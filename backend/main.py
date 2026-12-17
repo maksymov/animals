@@ -22,6 +22,26 @@ players: dict[str, dict] = {}
 connections: dict[str, WebSocket] = {}
 rabbit = {"x": 545.0, "y": 240.0}
 animals = {}
+round_end = 0
+stars = []
+
+def tick():
+    global round_end, stars
+    now = time.monotonic()
+    entrants = [p for p in players.values() if p.get('arena')]
+    if round_end and (now >= round_end or not entrants):
+        best = max((p['stars'] for p in entrants), default=0)
+        for p in entrants:
+            won = best > 0 and p['stars'] == best
+            p['coins'] += 50 if won else 0
+            p.update(arena=False,x=580.,y=300.,notice='Победа! +50 лесиков' if won else 'Раунд окончен')
+        round_end = 0
+        stars = []
+    elif not round_end and len(entrants)>=2:
+        round_end = now+60
+        stars = [dict(x=random.randint(60,660),y=random.randint(65,420)) for _ in range(20)]
+        for p in entrants: p['stars']=0
+
 RABBIT_SPOTS = [(540, 100), (560, 365), (350, 140), (150, 340), (610, 245), (380, 365)]
 WORLD_WIDTH = 1440
 WORLD_HEIGHT = 960
@@ -32,6 +52,7 @@ BANANA_TREES = [(850, 180), (1200, 350), (450, 700), (1050, 760)]
 def game_state() -> dict:
     return {
         "type": "state",
+        "round_left": max(0,round_end-time.monotonic()), "stars": stars,
         "players": [{**player, "boost_left": max(0, player.get("boost_until", 0) - time.monotonic())} for player in players.values()],
         "rabbit": dict(rabbit),
         "animals": {kind: dict(animal) for kind, animal in animals.items()},
@@ -93,6 +114,7 @@ async def game_websocket(websocket: WebSocket):
         "y": float(random.randint(180, 300)),
         "score": 0,
         "kind": "rabbit",
+        "arena": False, "coins": 0, "stars": 0, "notice": "",
     }
     connections[player_id] = websocket
     last_update = time.monotonic()
@@ -110,7 +132,12 @@ async def game_websocket(websocket: WebSocket):
             if player is None:
                 break
 
+            tick()
             message_type = message.get("type")
+            if message_type == "leave":
+                player.update(arena=False,x=580.,y=300.)
+                await broadcast_state()
+                continue
             if message_type == "choose":
                 kind = message.get("kind")
                 if kind in ("rabbit", "bear", "hedgehog", "squirrel", "monkey", "bird", "donkey", "cat"):
@@ -133,11 +160,26 @@ async def game_websocket(websocket: WebSocket):
                 delta = min(max(now - last_update, 0.0), 0.1)
                 last_update = now
                 speed = PLAYER_SPEED * (2 if player.get("boost_until", 0) > now and player["kind"] == "monkey" else 1)
-                player["x"] = max(35.0, min(WORLD_WIDTH - 35.0, player["x"] + move_x * speed * delta))
-                player["y"] = max(42.0, min(WORLD_HEIGHT - 35.0, player["y"] + move_y * speed * delta))
+                player["x"] = max(35.0, min((720 if player["arena"] else WORLD_WIDTH) - 35.0, player["x"] + move_x * speed * delta))
+                player["y"] = max(42.0, min((480 if player["arena"] else WORLD_HEIGHT) - 35.0, player["y"] + move_y * speed * delta))
                 await broadcast_state()
 
             elif message_type == "act":
+                if player["arena"]:
+                    if round_end:
+                        for star in stars[:]:
+                            if (player["x"]-star["x"])**2+(player["y"]-star["y"])**2<45**2:
+                                stars.remove(star)
+                                player["stars"]+=1
+                                stars.append(dict(x=random.randint(60,660),y=random.randint(65,420)))
+                                break
+                    await broadcast_state()
+                    continue
+                if not round_end and (player["x"]-580)**2+(player["y"]-300)**2<70**2:
+                    player.update(arena=True,x=float(random.randint(80,200)),y=240.,stars=0,notice="",boost_until=0)
+                    tick()
+                    await broadcast_state()
+                    continue
                 if player["kind"] == "monkey" and any((player["x"]-x)**2 + (player["y"]-y)**2 < 75**2 for x,y in BANANA_TREES):
                     if player.get("boost_until", 0) <= time.monotonic():
                         player["boost_until"] = time.monotonic() + 5
