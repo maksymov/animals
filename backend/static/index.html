@@ -61,7 +61,7 @@ footer{padding:0}
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),scoreEl=document.getElementById('score'),hint=document.getElementById('hint');
 const W=1440,H=960,player={x:125,y:240,r:22},rabbit={x:545,y:240,r:20},keys={x:0,y:0};
-let animals={},chosen=null,roundLeft=0,stars=[],forestEvent={left:0};
+let animals={},chosen=null,roundLeft=0,stars=[],forestEvent={left:0},forestCoins=[];
 const names={bear:'медведь',hedgehog:'ёжик',squirrel:'белочка'};
 const trees=[[100,100,'apple'],[255,75,'oak'],[440,80,'pine'],[650,100,'apple'],[100,405,'pine'],[400,415,'apple'],[650,410,'oak']];
 const bananaTrees=[[850,180],[1200,350],[450,700],[1050,760]];
@@ -83,7 +83,7 @@ function connect(){
    if(me){player.x=me.x;player.y=me.y;scoreEl.textContent=me.score}
   }
   if(data.animals)animals=data.animals;
- forestEvent=data.event||{left:0};roundLeft=data.round_left||0;stars=data.stars||[];
+ forestCoins=data.forest_coins||[];forestEvent=data.event||{left:0};roundLeft=data.round_left||0;stars=data.stars||[];
   if(data.rabbit){rabbit.x=data.rabbit.x;rabbit.y=data.rabbit.y}
  });
  socket.addEventListener('close',event=>{connected=false;statusText='Связь потеряна (код '+event.code+(event.reason?': '+event.reason:'')+'). Повторное подключение…';hint.textContent=statusText;setTimeout(connect,2500)});
@@ -158,6 +158,7 @@ function draw(){
  ctx.fillStyle='#f3d47b';ctx.beginPath();ctx.arc(rabbit.x,rabbit.y+30,27,0,Math.PI*2);ctx.fill();ctx.fillStyle='#6c5834';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('заяц',rabbit.x,rabbit.y+52);
  drawAnimal(rabbit.x,rabbit.y,'rabbit');
  for(const p of players.filter(p=>!p.arena&&!p.home)){drawAnimal(p.x,p.y,p.kind||'rabbit',p.outfit);ctx.fillStyle=p.id===playerId?'#fff0bd':'#d8e8d8';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(p.id===playerId?'Ты':'Игрок',p.x,p.y-34)}
+ ctx.font="21px system-ui";ctx.textAlign="center";for(const c of forestCoins)ctx.fillText("🪙",c.x,c.y);
  if(forestEvent.left>0&&forestEvent.kind==="rain"){ctx.font="20px system-ui";ctx.textAlign="center";for(const c of forestEvent.coins||[])ctx.fillText("🪙",c.x,c.y)}
  const me=players.find(p=>p.id===playerId);
  const d=me?Math.min(...[rabbit,...Object.values(animals)].map(a=>Math.hypot(me.x-a.x,me.y-a.y))):999;
