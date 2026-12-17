@@ -129,7 +129,27 @@ function draw(){
  const self=players.find(p=>p.id===playerId);
  document.getElementById("coins").textContent=self?.coins||0;document.getElementById("ride-offer").hidden=!self?.ride_offer;document.getElementById("food-notice").textContent=self?.shop_notice||"";
  document.getElementById("exit-home").hidden=!self?.home;
- if(self?.home&&homes[self.home]){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#c9a780";ctx.fillRect(0,0,720,480);ctx.fillStyle="#f3dfc4";ctx.fillRect(30,30,660,420);ctx.strokeStyle="#956b55";ctx.lineWidth=8;ctx.strokeRect(30,30,660,420);ctx.font="65px system-ui";ctx.textAlign="center";ctx.fillText("🛏️",140,150);ctx.fillText("🛋️",360,150);ctx.fillText("🪴",570,150);ctx.fillText("🚪",360,430);if(self.home!=="flat"){ctx.fillText("🍽️",140,330);ctx.fillText("🪑",570,330)}if(self.home==="villa")ctx.fillText("🌷🌳",360,260);drawAnimal(360,310,self.kind,self.outfit);hint.textContent="Твоё жильё · "+homes[self.home][1];return;}
+ if(self?.home==="flat"){
+ctx.setTransform(1,0,0,1,0,0);
+px(0,0,720,480,"#e8d8bd");px(0,255,720,225,"#c89e77");
+for(let y=265;y<480;y+=35){px(0,y,720,3,"#b48b68");for(let x=(y%2)*55;x<720;x+=110)px(x,y,3,35,"#b48b68")}
+px(0,245,720,12,"#9e7659");px(0,0,32,480,"#a37c60");px(688,0,32,480,"#a37c60");
+// forest window
+px(265,28,190,130,"#9c7355");px(275,38,170,110,"#b8dce0");px(275,108,170,40,"#8ca96c");
+for(let x=286;x<445;x+=35){px(x+10,87,7,45,"#88684a");px(x,72,27,40,"#72965c");px(x+5,62,17,20,"#72965c")}
+px(355,38,8,110,"#f8e8ce");px(275,89,170,7,"#f8e8ce");px(252,24,216,7,"#805d48");px(252,32,26,132,"#d9a4a9");px(442,32,26,132,"#d9a4a9");px(252,158,26,8,"#b9828c");px(442,158,26,8,"#b9828c");
+// bed
+px(48,115,154,170,"#966b50");px(56,125,138,150,"#fff0d7");px(64,135,122,40,"#fff8e9");px(56,181,138,94,"#dca6ad");px(56,187,138,9,"#f1c9ca");for(let y=205;y<270;y+=20)for(let x=70;x<185;x+=24)px(x,y,5,5,"#f7d5d0");px(48,275,154,12,"#805d48");px(55,287,10,15,"#805d48");px(182,287,10,15,"#805d48");
+// kitchen
+px(492,75,165,30,"#a47a56");px(498,82,70,16,"#e9d2ad");px(577,82,72,16,"#e9d2ad");px(490,180,170,82,"#9a7555");px(496,192,49,60,"#c5d0a5");px(551,192,49,60,"#c5d0a5");px(606,192,48,60,"#c5d0a5");px(484,170,182,15,"#f0ddbd");px(504,173,48,8,"#849c9b");px(524,155,5,18,"#849c9b");px(610,172,38,8,"#594d46");px(535,214,4,10,"#87654c");px(590,214,4,10,"#87654c");
+// couch and rug
+px(257,186,204,82,"#79966c");px(269,176,180,58,"#a8bd90");px(271,230,176,34,"#bed0a5");px(250,215,24,62,"#8da57b");px(444,215,24,62,"#8da57b");px(270,277,12,12,"#795b47");px(438,277,12,12,"#795b47");px(282,192,38,32,"#e4b4b5");px(399,192,34,32,"#f3dfad");px(226,313,264,107,"#b77f82");px(234,321,248,91,"#edc3bc");px(246,333,224,67,"#f5d9cc");for(let x=254;x<470;x+=28){px(x,338,6,6,"#d5a0a0");px(x,389,6,6,"#d5a0a0")}
+px(320,318,78,45,"#b28761");px(315,309,88,13,"#e4c299");px(346,299,24,10,"#f6e9ce");
+// plants
+for(const [x,y] of [[220,245],[650,305],[88,355]]){px(x,y,28,25,"#b8795e");px(x+12,y-35,5,36,"#648651");px(x-5,y-29,18,10,"#7e9e62");px(x+16,y-40,18,12,"#7e9e62");px(x+6,y-50,15,18,"#91ad73")}
+px(305,451,110,29,"#89674f");px(316,451,88,8,"#e4c5a1");
+drawAnimal(360,398,self.kind,self.outfit);hint.textContent="Твоя уютная квартирка 🌷";return;}
+if(self?.home&&homes[self.home]){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#c9a780";ctx.fillRect(0,0,720,480);ctx.fillStyle="#f3dfc4";ctx.fillRect(30,30,660,420);ctx.strokeStyle="#956b55";ctx.lineWidth=8;ctx.strokeRect(30,30,660,420);ctx.font="65px system-ui";ctx.textAlign="center";ctx.fillText("🛏️",140,150);ctx.fillText("🛋️",360,150);ctx.fillText("🪴",570,150);ctx.fillText("🚪",360,430);if(self.home!=="flat"){ctx.fillText("🍽️",140,330);ctx.fillText("🪑",570,330)}if(self.home==="villa")ctx.fillText("🌷🌳",360,260);drawAnimal(360,310,self.kind,self.outfit);hint.textContent="Твоё жильё · "+homes[self.home][1];return;}
 
  document.getElementById("exit-arena").hidden=!self?.arena;
  if(self?.arena){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#40355e";ctx.fillRect(0,0,720,480);ctx.font="26px system-ui";ctx.textAlign="center";for(const star of stars)ctx.fillText("⭐",star.x,star.y);for(const p of players.filter(p=>p.arena)){drawAnimal(p.x,p.y,p.kind,p.outfit);ctx.fillStyle="#fff";ctx.font="13px system-ui";ctx.fillText((p.id===playerId?"Ты":"Игрок")+" · "+p.stars,p.x,p.y-34)}hint.textContent=roundLeft>0?"⭐ "+self.stars+" · "+Math.ceil(roundLeft)+" сек.":"Ждём второго игрока…";return;}
