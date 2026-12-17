@@ -147,6 +147,7 @@ function draw(){
  ctx.save();ctx.translate(450,340);
  const widths=[76,116,148,168,180,184,176,180,160,144,120,76];
  for(let i=0;i<widths.length;i++){let w=widths[i],y=-96+i*16,x=-w/2+(i%3)*4;px(x-5,y-3,w+10,22,'#596c42');px(x,y,w,16,'#397e83');px(x+6,y+4,w-12,12,i<4?'#438f92':'#53a5a2');}
+ for(let i=0;i<3;i++){let x=-35+i*35+Math.sin(performance.now()/1100+i)*12,y=-35+i*38;px(x,y,12,5,"#e4b77b");px(x-4,y-2,4,9,"#c78e64");px(x+8,y+1,2,2,"#4a625b")}
  for(let i=0;i<35;i++){let x=(i*47%130)-65,y=(i*31%150)-75;px(x,y,8+i%4*3,2,'#78bdb4')}
  for(let i=0;i<3;i++){let x=-35+i*34+Math.sin(performance.now()/900+i)*14,y=15+i*19;px(x,y,10,5,"#b4d5be");px(x-4,y-2,4,9,"#8fc1af");px(x+7,y+1,2,2,"#397e83")}
  for(let i=0;i<24;i++){let y=-70+i*6,x=(i%2?1:-1)*(widths[Math.min(11,Math.floor((y+96)/16))]/2-5);px(x,y-12,3,14,'#739a52');px(x+4,y-8,3,10,'#a6ba69');if(i%3===0)px(x,y-15,4,6,'#805c3c')}
@@ -166,6 +167,7 @@ function draw(){
  if(!connected)hint.textContent=statusText;
  else if(me?.invisible_left>0||me?.food_speed_left>0)hint.textContent="✨ "+(me.invisible_left>0?"Невидимость: "+Math.ceil(me.invisible_left)+" сек. ":"")+(me.food_speed_left>0?"Скорость: "+Math.ceil(me.food_speed_left)+" сек.":"");
  else if(me?.kind==="cat"&&Math.hypot(me.x-450,me.y-340)<125)hint.textContent=me.fish_wait>0?"🐟 Следующая рыбка через "+Math.ceil(me.fish_wait)+" сек.":"🐟 Нажми «Действие», чтобы поймать и съесть рыбку";
+ else if(me?.kind==="cat"&&Math.hypot(me.x-450,me.y-340)<115)hint.textContent="🐟 Нажми «Действие», чтобы поймать и съесть рыбку (раз в 40 сек.)";
  else if(me&&Math.hypot(me.x-350,me.y-650)<100)hint.textContent="🛒 Нажми «Действие», чтобы открыть лавку";
  else if(me?.kind==='monkey' && me.boost_left>0)hint.textContent='⚡ Ускорение: '+Math.ceil(me.boost_left)+' сек.';
  else if(me?.kind==='monkey' && bananaTrees.some(([x,y])=>Math.hypot(me.x-x,me.y-y)<75))hint.textContent='🍌 Нажми «Действие», чтобы съесть банан';
