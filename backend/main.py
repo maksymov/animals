@@ -77,9 +77,9 @@ account_ids = {}
 saved = {}
 auth_attempts = {}
 auth_lock = asyncio.Lock()
-fields = ("coins","score","kind","owned","outfit","homes")
+fields = ("coins","score","kind","owned","outfit","homes","avatar")
 def progress(p):
-    return json.dumps({k:p[k] for k in fields},sort_keys=True)
+    return json.dumps({k:p.get(k,"rabbit") if k=="avatar" else p[k] for k in fields},sort_keys=True)
 @app.on_event("startup")
 async def init_accounts():
     if engine:
@@ -203,7 +203,7 @@ async def game_websocket(websocket: WebSocket):
         "y": float(random.randint(180, 300)),
         "score": 0,
         "kind": "rabbit",
-        "homes": [], "home": "", "owned": [], "outfit": "", "shop_notice": "",
+        "avatar": "rabbit", "homes": [], "home": "", "owned": [], "outfit": "", "shop_notice": "",
         "arena": False, "coins": 0, "stars": 0, "notice": "",
     }
     connections[player_id] = websocket
@@ -248,6 +248,12 @@ async def game_websocket(websocket: WebSocket):
                         player["food_speed_until" if item=="banana" else "invisible_until"]=time.monotonic()+(15 if item=="banana" else 20)
                         player["shop_notice"]="Способность активирована!"
                     else: player["shop_notice"]="Не хватает лесиков"
+                await broadcast_state()
+                continue
+            if message_type == "avatar":
+                item=message.get("item")
+                if player_id in account_ids and isinstance(item,str) and item in ("rabbit","bear","hedgehog","squirrel","cat","monkey","bird","donkey"):
+                    player["avatar"]=item
                 await broadcast_state()
                 continue
             if message_type in ("register","login"):
