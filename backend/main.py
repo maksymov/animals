@@ -24,6 +24,8 @@ rabbit = {"x": 545.0, "y": 240.0}
 animals = {}
 round_end = 0
 stars = []
+EVENTS = {"whale":100,"spark":75,"rainbow":50,"rain":150}
+event = {"kind":"","until":0,"coins":[]}
 PRICES = {"bow":10,"scarf":15,"hat":20,"crown":50}
 
 def tick():
@@ -53,6 +55,7 @@ BANANA_TREES = [(850, 180), (1200, 350), (450, 700), (1050, 760)]
 def game_state() -> dict:
     return {
         "type": "state",
+        "event": {**event,"left":max(0,event["until"]-time.monotonic())},
         "round_left": max(0,round_end-time.monotonic()), "stars": stars,
         "players": [{**player, "boost_left": max(0, player.get("boost_until", 0) - time.monotonic())} for player in players.values()],
         "rabbit": dict(rabbit),
@@ -136,6 +139,19 @@ async def game_websocket(websocket: WebSocket):
 
             tick()
             message_type = message.get("type")
+            if message_type == "event":
+                item = message.get("item")
+                if isinstance(item,str) and item in EVENTS:
+                    if event["until"] > time.monotonic():
+                        player["shop_notice"]="Другой ивент уже идёт"
+                    elif player["coins"] < EVENTS[item]:
+                        player["shop_notice"]="Не хватает лесиков"
+                    else:
+                        player["coins"]-=EVENTS[item]
+                        event.update(kind=item,until=time.monotonic()+30,coins=[dict(x=random.randint(50,1390),y=random.randint(50,910)) for _ in range(100)] if item=="rain" else [])
+                        player["shop_notice"]="Ивент запущен!"
+                await broadcast_state()
+                continue
             if message_type in ("buy", "equip"):
                 item = message.get("item")
                 if isinstance(item, str) and item in PRICES:
@@ -182,6 +198,11 @@ async def game_websocket(websocket: WebSocket):
                 speed = PLAYER_SPEED * (2 if player.get("boost_until", 0) > now and player["kind"] == "monkey" else 1)
                 player["x"] = max(35.0, min((720 if player["arena"] else WORLD_WIDTH) - 35.0, player["x"] + move_x * speed * delta))
                 player["y"] = max(42.0, min((480 if player["arena"] else WORLD_HEIGHT) - 35.0, player["y"] + move_y * speed * delta))
+                if not player["arena"] and event["kind"]=="rain" and event["until"]>now:
+                    for coin in event["coins"][:]:
+                        if (player["x"]-coin["x"])**2+(player["y"]-coin["y"])**2<30**2:
+                            event["coins"].remove(coin)
+                            player["coins"]+=1
                 await broadcast_state()
 
             elif message_type == "act":
