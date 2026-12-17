@@ -348,6 +348,13 @@ async def game_websocket(websocket: WebSocket):
                         player["notice"]="Рыбка поймана! Невидимость 20 сек."
                     await broadcast_state()
                     continue
+                if player["kind"] == "cat" and (player["x"]-450)**2+(player["y"]-340)**2<115**2:
+                    now=time.monotonic()
+                    if now>=player.get("fish_ready",0):
+                        player["invisible_until"]=now+20
+                        player["fish_ready"]=now+40
+                    await broadcast_state()
+                    continue
                 if player["kind"] == "monkey" and any((player["x"]-x)**2 + (player["y"]-y)**2 < 75**2 for x,y in BANANA_TREES):
                     if player.get("boost_until", 0) <= time.monotonic():
                         player["boost_until"] = time.monotonic() + 5
