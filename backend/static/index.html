@@ -103,7 +103,7 @@ for(const [item,[emoji,name]] of Object.entries(items)){const b=document.createE
 document.getElementById("open-shop").onclick=()=>{pressed.clear();joyEnd();shop.hidden=false;refreshShop()};document.getElementById("close-shop").onclick=()=>shop.hidden=true;document.getElementById("remove-outfit").onclick=()=>send({type:"equip",item:""});
 function px(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function drawAnimal(x,y,kind,outfit){
- const palette={rabbit:['#eee0c9','#bba8a0'],bear:['#a87950','#69452f'],hedgehog:['#d7b58b','#624435'],squirrel:['#e69a52','#a85b35'],monkey:['#b98756','#754b36'],bird:['#83b8dd','#477f9e'],donkey:['#a5a3b4','#676477'],cat:['#f4b975','#b77943']};
+ const palette={rabbit:['#fff0db','#c99a6c'],bear:['#a87950','#69452f'],hedgehog:['#d7b58b','#624435'],squirrel:['#e69a52','#a85b35'],monkey:['#b98756','#754b36'],bird:['#83b8dd','#477f9e'],donkey:['#a5a3b4','#676477'],cat:['#f4b975','#b77943']};
  const [a,b]=palette[kind]||palette.rabbit;ctx.save();ctx.translate(Math.round(x),Math.round(y));
  px(-18,17,36,5,'#45643c');
  if(kind==='squirrel'){px(14,-12,12,28,b);px(18,-16,12,20,a)}
@@ -112,6 +112,7 @@ function drawAnimal(x,y,kind,outfit){
  else if(kind!=='bird'){for(const e of [-16,8]){px(e,-20,8,12,b);px(e+2,-16,4,6,a)}}
  px(-12,4,24,16,b);px(-16,14,12,8,b);px(4,14,12,8,b);
  px(-20,-8,40,20,b);px(-16,-16,32,28,a);px(-20,-8,40,12,a);px(-12,0,24,12,'#f5dfbd');
+ if(kind==='rabbit'){px(-16,-16,12,8,'#a97b56');px(-20,-8,16,12,'#a97b56');px(-16,4,8,4,'#a97b56');px(4,14,12,8,'#fff0db');px(-16,14,12,8,'#fff0db');px(8,14,8,4,'#a97b56');px(-12,-34,8,4,'#fff0db');px(4,-34,8,4,'#fff0db');}
  px(-12,-4,4,5,'#302b32');px(8,-4,4,5,'#302b32');px(-2,4,4,4,kind==='bird'?'#e5a044':'#805457');px(-16,4,4,3,'#e9a2a0');px(12,4,4,3,'#e9a2a0');
  if(outfit==='bow'){px(8,-18,8,8,'#e86691');px(20,-18,8,8,'#e86691');px(16,-16,4,4,'#ffd0dc')}
  if(outfit==='scarf'){px(-16,12,32,5,'#d66b66');px(8,16,6,10,'#d66b66')}
