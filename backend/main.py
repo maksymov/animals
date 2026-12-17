@@ -37,9 +37,18 @@ forest_coins = [dict(x=random.randint(60,1380),y=random.randint(260,900)) for _ 
 HOMES = {"flat":100,"house":250,"villa":500}
 PRICES = {"bow":10,"scarf":15,"hat":20,"crown":50}
 
+rides = {}
+ride_offers = {}
 def tick():
     global round_end, stars, next_free_rain
     now = time.monotonic()
+    for pid,(carrier,end) in list(rides.items()):
+        a,b=players.get(pid),players.get(carrier)
+        if not a or not b or now>=end or a["arena"] or b["arena"] or a["home"] or b["home"] or b["kind"]!="hedgehog":
+            rides.pop(pid,None)
+        else: a.update(x=b["x"],y=b["y"]-12)
+    for pid,(carrier,end) in list(ride_offers.items()):
+        if now>=end or carrier not in players or pid not in players: ride_offers.pop(pid,None)
     if now >= next_free_rain and len(players)==1 and event["until"]<=now and not any(p.get("arena") or p.get("home") for p in players.values()):
         event.update(kind="rain",until=now+25,duration=25,coins=[dict(x=random.randint(50,1390),y=random.randint(50,910)) for _ in range(100)])
         next_free_rain=now+5*3600
@@ -129,7 +138,7 @@ def game_state() -> dict:
         "event": {**event,"left":max(0,event["until"]-time.monotonic())},
         "forest_coins": forest_coins,
         "round_left": max(0,round_end-time.monotonic()), "stars": stars,
-        "players": [{**player, "fish_wait": max(0,player.get("fish_ready",0)-time.monotonic()), "invisible_left": max(0,player.get("invisible_until",0)-time.monotonic()), "food_speed_left": max(0,player.get("food_speed_until",0)-time.monotonic()), "boost_left": max(0, player.get("boost_until", 0) - time.monotonic())} for player in players.values()],
+        "players": [{**player, "fish_wait": max(0,player.get("fish_ready",0)-time.monotonic()), "ride_offer": player["id"] in ride_offers, "riding": player["id"] in rides, "apple_ready": player.get("apple_power",0)>time.monotonic(), "invisible_left": max(0,player.get("invisible_until",0)-time.monotonic()), "food_speed_left": max(0,player.get("food_speed_until",0)-time.monotonic()), "boost_left": max(0, player.get("boost_until", 0) - time.monotonic())} for player in players.values()],
         "rabbit": dict(rabbit),
         "animals": {kind: dict(animal) for kind, animal in animals.items()},
     }
@@ -215,6 +224,21 @@ async def game_websocket(websocket: WebSocket):
 
             tick()
             message_type = message.get("type")
+            if message_type in ("ride_accept","ride_decline"):
+                offer=ride_offers.pop(player_id,None)
+                if offer and message_type=="ride_accept":
+                    carrier,end=offer
+                    a=players.get(carrier)
+                    if a and end>time.monotonic() and a["kind"]=="hedgehog" and a.get("apple_power",0)>time.monotonic() and not any(q["arena"] or q["home"] for q in (a,player)) and (a["x"]-player["x"])**2+(a["y"]-player["y"])**2<80**2 and carrier not in rides and player_id not in rides and not any(c in (carrier,player_id) for c,e in rides.values()):
+                        rides[player_id]=(carrier,time.monotonic()+5)
+                        a["apple_power"]=0
+                        a["apple_cooldown"]=time.monotonic()+30
+                await broadcast_state()
+                continue
+            if player_id in rides:
+                last_update=time.monotonic()
+                await broadcast_state()
+                continue
             if message_type == "food":
                 item=message.get("item")
                 if item in ("banana","berry") and not player["arena"] and not player["home"] and (player["x"]-350)**2+(player["y"]-650)**2<100**2:
@@ -340,6 +364,19 @@ async def game_websocket(websocket: WebSocket):
                     tick()
                     await broadcast_state()
                     continue
+                if player["kind"] == "hedgehog":
+                    now=time.monotonic()
+                    if player.get("apple_power",0)>now:
+                        candidates=[q for q in players.values() if q["id"]!=player_id and not q["arena"] and not q["home"] and q["id"] not in rides and (q["x"]-player["x"])**2+(q["y"]-player["y"])**2<65**2]
+                        if candidates:
+                            q=min(candidates,key=lambda q:(q["x"]-player["x"])**2+(q["y"]-player["y"])**2)
+                            ride_offers[q["id"]]=(player_id,now+10)
+                            await broadcast_state()
+                            continue
+                    if now>=player.get("apple_cooldown",0) and any((player["x"]-x)**2+(player["y"]-y)**2<75**2 for x,y in [(100,100),(650,100),(400,415),(800,450),(700,800)]):
+                        player["apple_power"]=now+120
+                        await broadcast_state()
+                        continue
                 if player["kind"] == "cat" and (player["x"]-450)**2+(player["y"]-340)**2<125**2:
                     now=time.monotonic()
                     if player.get("fish_ready",0)<=now:
