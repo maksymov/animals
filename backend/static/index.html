@@ -44,11 +44,11 @@ header,.switch-character,footer{grid-column:1/-1}
 .controls{flex-direction:column;justify-content:center;gap:8px}
 footer{padding:0}
 }
-#shop{position:fixed;inset:0;z-index:6;background:#101d19ee;overflow:auto;padding:20px;text-align:center}#shop[hidden]{display:none}#shop-items{display:grid;grid-template-columns:repeat(2,minmax(100px,160px));justify-content:center;gap:12px;margin:16px auto}#shop-items button{background:#294b3b;color:white;border:1px solid #71927c;border-radius:16px;padding:15px;font:inherit}#shop-items b{display:block;font-size:34px}#shop-items button:disabled{opacity:.55}.arrows{display:grid;grid-template-columns:repeat(3,34px);gap:3px;touch-action:none}.arrows button{height:34px;background:#294b3b;color:white;border:1px solid #71927c;border-radius:8px;font-size:20px;touch-action:none;user-select:none}.arrows button:first-child{grid-column:2}.arrows button:nth-child(2){grid-column:1}.controls{flex-wrap:wrap;gap:8px}</style>
+#shop{position:fixed;inset:0;z-index:6;background:#101d19ee;overflow:auto;padding:20px;text-align:center}#shop[hidden]{display:none}#shop-items{display:grid;grid-template-columns:repeat(2,minmax(100px,160px));justify-content:center;gap:12px;margin:16px auto}#shop-items button{background:#294b3b;color:white;border:1px solid #71927c;border-radius:16px;padding:15px;font:inherit}#shop-items b{display:block;font-size:34px}#shop-items button:disabled{opacity:.55}.arrows{display:grid;grid-template-columns:repeat(3,34px);gap:3px;touch-action:none}.arrows button{height:34px;background:#294b3b;color:white;border:1px solid #71927c;border-radius:8px;font-size:20px;touch-action:none;user-select:none}.arrows button:first-child{grid-column:2}.arrows button:nth-child(2){grid-column:1}.controls{flex-wrap:wrap;gap:8px}#account{position:fixed;inset:0;z-index:8;background:#101d19f5;padding:24px;overflow:auto;text-align:center}#account[hidden]{display:none}#account input{display:block;margin:12px auto;padding:12px;border-radius:10px;font:inherit;max-width:100%}</style>
 </head>
 <body>
 <div class="chooser" id="chooser"><h1>🌳 Выбери персонажа</h1><div class="choices"><button data-kind="squirrel"><b>🐿️</b>Белочка</button><button data-kind="hedgehog"><b>🦔</b>Ёжик</button><button data-kind="rabbit"><b>🐰</b>Зайчик</button><button data-kind="bear"><b>🐻</b>Медведь</button><button data-kind="monkey"><b>🐒</b>Обезьянка</button><button data-kind="bird"><b>🐦</b>Птичка</button><button data-kind="donkey"><b>🫏</b>Ишак</button><button data-kind="cat"><b>🐱</b>Котик</button></div><button class="switch-character" id="cancel-choice" style="display:none;margin-top:12px">Назад в игру</button></div><main>
-<header><div><h1>🐾 Лесная встреча</h1><div class="sub">Найди зайчика и поздоровайся!</div></div><div class="score">Встречи: <span id="score">0</span> · 🪙 <span id="coins">0</span></div></header>
+<header><div><h1>🐾 Лесная встреча</h1><div class="sub">Найди зайчика и поздоровайся!</div></div><div class="score">Встречи: <span id="score">0</span> · 🪙 <span id="coins">0</span></div></header><button class="switch-character" id="account-open">👤 Аккаунт</button><div id="account" hidden><h1>👤 Личный аккаунт</h1><p>Используй игровой ник, не настоящее имя. Придумай отдельный пароль.</p><input id="nick" placeholder="Никнейм" maxlength="24" autocomplete="username"><input id="password" type="password" placeholder="Пароль от 8 символов" maxlength="128" autocomplete="current-password"><button class="switch-character" id="register">Создать аккаунт</button> <button class="switch-character" id="login">Войти</button><p id="account-notice"></p><button class="switch-character" id="account-close">Назад в игру</button></div>
 <button class="switch-character" id="open-shop">🎀 Магазин и гардероб</button><div id="shop" hidden><h1>🛍️ Лесной бутик</h1><p>🪙 <span id="shop-balance">0</span> лесиков</p><div id="shop-items"></div><h2>🏡 Недвижимость</h2><div id="home-items" class="choices" style="justify-content:center;margin:auto"></div><h2>✨ Ивенты</h2><div id="event-items" class="choices" style="justify-content:center;margin:auto"></div><p id="shop-notice"></p><button class="switch-character" id="remove-outfit">Снять наряд</button> <button class="switch-character" id="close-shop">Назад в игру</button></div><button class="switch-character" id="switch-character">🐾 Сменить персонажа</button>
 <button id="exit-home" class="switch-character" hidden>🚪 Выйти из жилья</button><button id="exit-arena" class="switch-character" hidden>Вернуться в лес</button><section class="arena"><canvas id="game" width="720" height="480" aria-label="Игровое поле"></canvas><div class="hint" id="hint">Подойди к зайчику и нажми «Действие»</div></section>
 <section class="controls">
@@ -80,7 +80,7 @@ function connect(){
    players=data.players;
    if(!shop.hidden)refreshShop();
    const me=players.find(p=>p.id===playerId);
-   if(me){player.x=me.x;player.y=me.y;scoreEl.textContent=me.score}
+   if(me){document.getElementById("account-notice").textContent=me.account_notice||"";document.getElementById("account-open").textContent=me.nick?"👤 "+me.nick:"👤 Аккаунт";player.x=me.x;player.y=me.y;scoreEl.textContent=me.score}
   }
   if(data.animals)animals=data.animals;
  forestCoins=data.forest_coins||[];forestEvent=data.event||{left:0};roundLeft=data.round_left||0;stars=data.stars||[];
@@ -89,6 +89,7 @@ function connect(){
  socket.addEventListener('close',event=>{connected=false;statusText='Связь потеряна (код '+event.code+(event.reason?': '+event.reason:'')+'). Повторное подключение…';hint.textContent=statusText;setTimeout(connect,2500)});
  socket.addEventListener('error',()=>{statusText='Ошибка WebSocket. Проверяю соединение…';hint.textContent=statusText;try{socket.close()}catch{}});
 }
+const account=document.getElementById("account");document.getElementById("account-open").onclick=()=>{pressed.clear();joyEnd();account.hidden=false};document.getElementById("account-close").onclick=()=>{account.hidden=true;document.getElementById("password").value=""};for(const type of ["register","login"])document.getElementById(type).onclick=()=>{if(!connected){document.getElementById("account-notice").textContent="Нет соединения";return}send({type,nick:document.getElementById("nick").value.trim(),password:document.getElementById("password").value});document.getElementById("password").value=""};
 function send(data){if(connected&&socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data))}
 const items={bow:["🎀","Бантик",10],scarf:["🧣","Шарфик",15],hat:["🎩","Шляпка",20],crown:["👑","Корона",50]};
 const shop=document.getElementById("shop");
@@ -208,7 +209,7 @@ document.querySelectorAll('[data-dir]').forEach(b=>{
 });
 if(!window.PointerEvent){joy.addEventListener('touchstart',e=>{e.preventDefault();joyActive=true;joyMove(e.touches[0])},{passive:false});joy.addEventListener('touchmove',e=>{e.preventDefault();if(joyActive)joyMove(e.touches[0])},{passive:false});joy.addEventListener('touchend',joyEnd);joy.addEventListener('touchcancel',joyEnd)}
 window.addEventListener('keydown',e=>{
- if(!shop.hidden)return;
+ if(!shop.hidden||!account.hidden)return;
  const k=e.key.toLowerCase();
  if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){e.preventDefault();pressed.add(k);updateKeys()}
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)act()}
