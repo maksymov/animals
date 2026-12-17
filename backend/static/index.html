@@ -148,6 +148,7 @@ function draw(){
  const widths=[76,116,148,168,180,184,176,180,160,144,120,76];
  for(let i=0;i<widths.length;i++){let w=widths[i],y=-96+i*16,x=-w/2+(i%3)*4;px(x-5,y-3,w+10,22,'#596c42');px(x,y,w,16,'#397e83');px(x+6,y+4,w-12,12,i<4?'#438f92':'#53a5a2');}
  for(let i=0;i<35;i++){let x=(i*47%130)-65,y=(i*31%150)-75;px(x,y,8+i%4*3,2,'#78bdb4')}
+ for(let i=0;i<3;i++){let x=-35+i*34+Math.sin(performance.now()/900+i)*14,y=15+i*19;px(x,y,10,5,"#b4d5be");px(x-4,y-2,4,9,"#8fc1af");px(x+7,y+1,2,2,"#397e83")}
  for(let i=0;i<24;i++){let y=-70+i*6,x=(i%2?1:-1)*(widths[Math.min(11,Math.floor((y+96)/16))]/2-5);px(x,y-12,3,14,'#739a52');px(x+4,y-8,3,10,'#a6ba69');if(i%3===0)px(x,y-15,4,6,'#805c3c')}
  for(const [x,y] of [[-44,-40],[45,26],[-28,52],[30,-55]]){px(x-8,y,16,8,'#467f4e');px(x-4,y-3,10,12,'#6b9d59');px(x,y-4,4,6,'#f3b6c8');px(x-2,y-2,8,3,'#f7d2db')}
  for(let i=0;i<4;i++){let x=-40+i*24+Math.sin(performance.now()/1700+i)*9,y=-20+i*23;px(x-7,y,15,7,'#b7d6c6');px(x-5,y-4,12,8,i<2?'#fff3dd':'#cba45d');px(x+3,y-12,5,12,i<2?'#fff3dd':'#537b51');px(x+3,y-14,7,5,i<2?'#fff3dd':'#537b51');px(x+10,y-12,5,3,'#e5a04b');px(x+7,y-13,2,2,'#303a37');if(i<2)px(x-8,y-7,7,8,'#e5e6d6')}
@@ -164,6 +165,7 @@ function draw(){
  if(forestEvent.left>0){const elapsed=30-forestEvent.left;ctx.save();ctx.textAlign="center";if(forestEvent.kind==="whale"){ctx.font="170px system-ui";ctx.fillText("🐋",820-elapsed*30,160+Math.sin(elapsed)*20)}if(forestEvent.kind==="spark"){for(let i=0;i<48;i++){const a=i*2.39996,r=35+((elapsed*85+i*17)%330);ctx.fillStyle="hsl("+((i*47)%360)+",85%,65%)";ctx.beginPath();ctx.arc(360+Math.cos(a)*r,240+Math.sin(a)*r,3+i%4,0,Math.PI*2);ctx.fill()}}if(forestEvent.kind==="rain"){ctx.font="18px system-ui";for(let i=0;i<18;i++)ctx.fillText("🪙",(i*83)%720,(elapsed*90+i*53)%480)}ctx.restore();hint.textContent=eventItems[forestEvent.kind][1]+" · "+Math.ceil(forestEvent.left)+" сек.";return;}
  if(!connected)hint.textContent=statusText;
  else if(me?.invisible_left>0||me?.food_speed_left>0)hint.textContent="✨ "+(me.invisible_left>0?"Невидимость: "+Math.ceil(me.invisible_left)+" сек. ":"")+(me.food_speed_left>0?"Скорость: "+Math.ceil(me.food_speed_left)+" сек.":"");
+ else if(me?.kind==="cat"&&Math.hypot(me.x-450,me.y-340)<125)hint.textContent=me.fish_wait>0?"🐟 Следующая рыбка через "+Math.ceil(me.fish_wait)+" сек.":"🐟 Нажми «Действие», чтобы поймать и съесть рыбку";
  else if(me&&Math.hypot(me.x-350,me.y-650)<100)hint.textContent="🛒 Нажми «Действие», чтобы открыть лавку";
  else if(me?.kind==='monkey' && me.boost_left>0)hint.textContent='⚡ Ускорение: '+Math.ceil(me.boost_left)+' сек.';
  else if(me?.kind==='monkey' && bananaTrees.some(([x,y])=>Math.hypot(me.x-x,me.y-y)<75))hint.textContent='🍌 Нажми «Действие», чтобы съесть банан';
