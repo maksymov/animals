@@ -26,6 +26,7 @@ round_end = 0
 stars = []
 EVENTS = {"whale":100,"spark":75,"rainbow":50,"rain":150}
 event = {"kind":"","until":0,"coins":[]}
+HOMES = {"flat":100,"house":250,"villa":500}
 PRICES = {"bow":10,"scarf":15,"hat":20,"crown":50}
 
 def tick():
@@ -118,7 +119,7 @@ async def game_websocket(websocket: WebSocket):
         "y": float(random.randint(180, 300)),
         "score": 0,
         "kind": "rabbit",
-        "owned": [], "outfit": "", "shop_notice": "",
+        "homes": [], "home": "", "owned": [], "outfit": "", "shop_notice": "",
         "arena": False, "coins": 0, "stars": 0, "notice": "",
     }
     connections[player_id] = websocket
@@ -139,6 +140,25 @@ async def game_websocket(websocket: WebSocket):
 
             tick()
             message_type = message.get("type")
+            if message_type in ("home_buy","home_enter","home_exit"):
+                item = message.get("item")
+                if message_type == "home_exit":
+                    player["home"]=""
+                elif isinstance(item,str) and item in HOMES:
+                    if message_type == "home_buy" and item not in player["homes"]:
+                        if player["coins"] >= HOMES[item]:
+                            player["coins"]-=HOMES[item]
+                            player["homes"].append(item)
+                            player["shop_notice"]="Жильё куплено!"
+                        else:
+                            player["shop_notice"]="Не хватает лесиков"
+                    elif message_type == "home_enter" and item in player["homes"] and not player["arena"]:
+                        player["home"]=item
+                await broadcast_state()
+                continue
+            if player["home"] and message_type in ("move","act"):
+                last_update=time.monotonic()
+                continue
             if message_type == "event":
                 item = message.get("item")
                 if isinstance(item,str) and item in EVENTS:
