@@ -136,9 +136,12 @@ async def authenticate(pid,msg):
         saved[pid]=progress(p)
         p["nick"]=nick
         p["account_notice"]="Аккаунт подключён"
+chat_messages=[]
+CHAT_PHRASES=("Привет!","Пока!","Спасибо!","Пойдём к пруду?","Кто на арену?","Поиграем вместе?","Как красиво!","Ура!","Добро пожаловать!","Хорошей игры!")
 def game_state() -> dict:
     return {
         "type": "state",
+        "chat": chat_messages[-30:],
         "event": {**event,"left":max(0,event["until"]-time.monotonic())},
         "forest_coins": forest_coins,
         "round_left": max(0,round_end-time.monotonic()), "stars": stars,
@@ -228,6 +231,15 @@ async def game_websocket(websocket: WebSocket):
 
             tick()
             message_type = message.get("type")
+            if message_type=="chat":
+                phrase=message.get("phrase")
+                now=time.monotonic()
+                if isinstance(phrase,str) and phrase in CHAT_PHRASES and now-player.get("chat_last",-100)>2:
+                    player["chat_last"]=now
+                    chat_messages.append({"phrase":phrase,"avatar":player.get("avatar",player["kind"]),"kind":player["kind"]})
+                    del chat_messages[:-30]
+                    await broadcast_state()
+                continue
             if message_type in ("ride_accept","ride_decline"):
                 offer=ride_offers.pop(player_id,None)
                 if offer and message_type=="ride_accept":
