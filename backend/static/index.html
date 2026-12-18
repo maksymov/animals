@@ -180,6 +180,7 @@ px(251,66,5,13,"#795238");px(239,78,29,9,"#a66a32");px(233,87,41,25,"#e2a63e");p
  for(let n=0;n<4;n++)px(1000-n*7,115+n*7,90+n*14,7,n%2?"#9bafc2":"#c5d6e5");
  for(const id of ["house","villa"]){const [emoji,name,price,x,y]=homes[id];ctx.font="80px system-ui";ctx.textAlign="center";pixelHouse(x,y,id==="villa");ctx.font="14px system-ui";ctx.fillStyle="#fff";ctx.fillText(name+" · "+price+" 🪙",x,y+22)}
  ctx.font="16px system-ui";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText("Домофон · Действие · 100 🪙",1050,165);
+ for(const [x,y] of [[120,360],[620,620],[1150,780],[920,390],[260,850]]){px(x-5,y-2,10,17,"#fff0d5");px(x-17,y-15,34,16,"#d34e55");px(x-11,y-21,22,8,"#ef6565");px(x-10,y-13,5,5,"#fff5de");px(x+6,y-17,5,5,"#fff5de");px(x+9,y-7,5,4,"#fff5de");}
  pixelHouse(350,650,true);px(302,590,96,12,"#e4a65e");ctx.fillStyle="#fff4ce";ctx.font="bold 14px system-ui";ctx.textAlign="center";ctx.fillText("ЛЕСНАЯ ЛАВКА",350,600);drawAnimal(380,650,"squirrel");ctx.fillText("🍌 🫐",350,670);
  // Pixel pond
  ctx.save();ctx.translate(450,340);
@@ -195,7 +196,7 @@ px(251,66,5,13,"#795238");px(239,78,29,9,"#a66a32");px(233,87,41,25,"#e2a63e");p
  for(const [kind,a] of Object.entries(animals)){drawAnimal(a.x,a.y,kind);ctx.fillStyle='#fff0bd';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(names[kind],a.x,a.y+35)}
  ctx.fillStyle='#f3d47b';ctx.beginPath();ctx.arc(rabbit.x,rabbit.y+30,27,0,Math.PI*2);ctx.fill();ctx.fillStyle='#6c5834';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('заяц',rabbit.x,rabbit.y+52);
  drawAnimal(rabbit.x,rabbit.y,'rabbit');
- for(const p of players.filter(p=>!p.arena&&!p.home&&(p.id===playerId||!p.invisible_left))){if(p.carrot_left>0){let h=Math.abs(Math.sin(performance.now()/150))*32;for(let i=0;i<3;i++){px(p.x-22-i*7,p.y+12+i*3,12,7,'#fff8e9');}drawAnimal(p.x,p.y-h,p.kind||'rabbit',p.outfit);}else drawAnimal(p.x,p.y,p.kind||'rabbit',p.outfit);ctx.fillStyle=p.id===playerId?'#fff0bd':'#d8e8d8';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(p.id===playerId?'Ты':'Игрок',p.x,p.y-34)}
+ for(const p of players.filter(p=>!p.arena&&!p.home&&(p.id===playerId||!p.invisible_left))){if(p.carrot_left>0){let h=Math.abs(Math.sin(performance.now()/150))*32;for(let i=0;i<3;i++){px(p.x-22-i*7,p.y+12+i*3,12,7,'#fff8e9');}drawAnimal(p.x,p.y-h,p.kind||'rabbit',p.outfit);}else drawAnimal(p.x,p.y,p.kind||'rabbit',p.outfit);ctx.fillStyle=p.id===playerId?'#fff0bd':'#d8e8d8';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(p.id===playerId?'Ты':'Игрок',p.x,p.y-34);if(p.mushroom_left>0){ctx.font='16px system-ui';ctx.fillText('🍄 '+Math.ceil(p.mushroom_left)+'с',p.x,p.y-50)}}
  ctx.font="21px system-ui";ctx.textAlign="center";for(const c of forestCoins)coin(c.x,c.y);
  if(forestEvent.left>0&&forestEvent.kind==="rain"){ctx.font="20px system-ui";ctx.textAlign="center";for(const c of forestEvent.coins||[])coin(c.x,c.y)}
  const cycle=(Date.now()%600000)/120000,phase=Math.floor(cycle),mix=cycle-phase,t=performance.now()/1000;
@@ -210,7 +211,7 @@ px(251,66,5,13,"#795238");px(239,78,29,9,"#a66a32");px(233,87,41,25,"#e2a63e");p
  else if(me?.riding)hint.textContent="🦔 Едем на ёжике!";
  else if(me?.kind==="hedgehog"&&me.apple_ready)hint.textContent="🍎 Подойди к другу и нажми «Действие», чтобы предложить поездку";
  else if(me?.kind==="hedgehog"&&trees.some(([x,y,k])=>k==="apple"&&Math.hypot(me.x-x,me.y-y)<75))hint.textContent="🍎 Нажми «Действие», чтобы поймать яблоко";
- else if(me?.honey_left>0)hint.textContent="🍯 Медовый магнит: "+Math.ceil(me.honey_left)+" сек."; else if(me?.kind==="bear"&&Math.hypot(me.x-255,me.y-75)<85)hint.textContent=me.honey_wait>0?"🍯 Улей через "+Math.ceil(me.honey_wait)+" сек.":"🍯 Нажми «Действие», чтобы съесть мёд"; else if(me?.carrot_left>0)hint.textContent="🥕 Суперпрыжки: "+Math.ceil(me.carrot_left)+" сек.";
+ else if(me?.mushroom_left>0)hint.textContent="🍄 Замедление: "+Math.ceil(me.mushroom_left)+" сек."; else if(me&&[[120,360],[620,620],[1150,780],[920,390],[260,850]].some(([x,y])=>Math.hypot(me.x-x,me.y-y)<45))hint.textContent="🍄 Волшебный гриб: Действие · замедление"; else if(me?.honey_left>0)hint.textContent="🍯 Медовый магнит: "+Math.ceil(me.honey_left)+" сек."; else if(me?.kind==="bear"&&Math.hypot(me.x-255,me.y-75)<85)hint.textContent=me.honey_wait>0?"🍯 Улей через "+Math.ceil(me.honey_wait)+" сек.":"🍯 Нажми «Действие», чтобы съесть мёд"; else if(me?.carrot_left>0)hint.textContent="🥕 Суперпрыжки: "+Math.ceil(me.carrot_left)+" сек.";
  else if(me?.kind==="rabbit"&&Math.hypot(me.x-180,me.y-680)<85)hint.textContent=me.carrot_wait>0?"🥕 Морковка через "+Math.ceil(me.carrot_wait)+" сек.":"🥕 Нажми «Действие», чтобы съесть морковку";
  else if(me?.invisible_left>0||me?.food_speed_left>0)hint.textContent="✨ "+(me.invisible_left>0?"Невидимость: "+Math.ceil(me.invisible_left)+" сек. ":"")+(me.food_speed_left>0?"Скорость: "+Math.ceil(me.food_speed_left)+" сек.":"");
  else if(me?.kind==="cat"&&Math.hypot(me.x-450,me.y-340)<125)hint.textContent=me.fish_wait>0?"🐟 Следующая рыбка через "+Math.ceil(me.fish_wait)+" сек.":"🐟 Нажми «Действие», чтобы поймать и съесть рыбку";
