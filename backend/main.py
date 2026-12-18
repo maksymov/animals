@@ -138,10 +138,15 @@ async def authenticate(pid,msg):
         p["account_notice"]="Аккаунт подключён"
 chat_messages=[]
 CHAT_PHRASES=("Привет!","Пока!","Спасибо!","Пойдём к пруду?","Кто на арену?","Поиграем вместе?","Как красиво!","Ура!","Добро пожаловать!","Хорошей игры!")
+ufo={"x":random.randint(100,1300),"y":random.randint(300,850),"until":time.monotonic()+600}
 def game_state() -> dict:
+    if time.monotonic()>ufo["until"]:
+        ufo.update(x=random.randint(100,1300),y=random.randint(300,850),until=time.monotonic()+600)
+
     return {
         "type": "state",
         "chat": chat_messages[-30:],
+        "ufo": {"x":ufo["x"],"y":ufo["y"]},
         "event": {**event,"left":max(0,event["until"]-time.monotonic())},
         "forest_coins": forest_coins,
         "round_left": max(0,round_end-time.monotonic()), "stars": stars,
@@ -231,6 +236,36 @@ async def game_websocket(websocket: WebSocket):
 
             tick()
             message_type = message.get("type")
+            if message_type=="space_exit" and player.get("space"):
+                player.update(space=False,x=float(ufo["x"]),y=float(ufo["y"]))
+                await broadcast_state()
+                continue
+            if player.get("space"):
+                if message_type=="move":
+                    try:
+                        dx=max(-1,min(1,float(message.get("x",0))))
+                        dy=max(-1,min(1,float(message.get("y",0))))
+                    except (ValueError,TypeError):
+                        continue
+                    now=time.monotonic()
+                    dt=min(max(now-last_update,0),0.1)
+                    last_update=now
+                    mag=max(1,(dx*dx+dy*dy)**0.5)
+                    player["x"]=max(25,min(695,player["x"]+dx/mag*PLAYER_SPEED*dt))
+                    player["y"]=max(35,min(455,player["y"]+dy/mag*PLAYER_SPEED*dt))
+                    for c in player["space_coins"][:]:
+                        if (player["x"]-c["x"])**2+(player["y"]-c["y"])**2<28**2:
+                            player["space_coins"].remove(c)
+                            player["coins"]+=1
+                    await broadcast_state()
+                continue
+            if message_type=="act" and not player["arena"] and not player["home"] and (player["x"]-ufo["x"])**2+(player["y"]-ufo["y"])**2<65**2:
+                if player.get("space_visit")!=ufo["until"]:
+                    player["space_visit"]=ufo["until"]
+                    player["space_coins"]=[dict(x=random.randint(45,675),y=random.randint(45,350)) for _ in range(15)]
+                player.update(space=True,x=360.,y=420.)
+                await broadcast_state()
+                continue
             if message_type=="chat":
                 phrase=message.get("phrase")
                 now=time.monotonic()
