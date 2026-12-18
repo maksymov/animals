@@ -141,6 +141,7 @@ async def authenticate(pid,msg):
                 p["flat_number"]=(await c.execute(text("SELECT number FROM game_flats WHERE nick=:nick"),{"nick":nick})).scalar()
         p["nick"]=nick
         p["account_notice"]="Аккаунт подключён"
+tag_cooldown=0.0
 chat_messages=[]
 CHAT_PHRASES=("Привет!","Пока!","Спасибо!","Пойдём к пруду?","Кто на арену?","Поиграем вместе?","Как красиво!","Ура!","Добро пожаловать!","Хорошей игры!")
 ufo={"x":random.randint(100,1300),"y":random.randint(300,850),"until":time.monotonic()+600}
@@ -269,6 +270,25 @@ async def game_websocket(websocket: WebSocket):
                     player["space_visit"]=ufo["until"]
                     player["space_coins"]=[dict(x=random.randint(45,675),y=random.randint(45,350)) for _ in range(15)]
                 player.update(space=True,x=360.,y=420.)
+                await broadcast_state()
+                continue
+            if message_type in ("tag_join","tag_leave","tag_catch"):
+                global tag_cooldown
+                eligible=lambda q: not q["arena"] and not q["home"] and not q.get("space")
+                if message_type=="tag_leave":
+                    player["tag_joined"]=False
+                    player["tag_it"]=False
+                elif message_type=="tag_join" and eligible(player):
+                    player["tag_joined"]=True
+                group=[q for q in players.values() if q.get("tag_joined") and eligible(q)]
+                if group and not any(q.get("tag_it") for q in group):
+                    group[0]["tag_it"]=True
+                if message_type=="tag_catch" and player in group and player.get("tag_it") and time.monotonic()>=tag_cooldown:
+                    targets=[q for q in group if q is not player and not q.get("invisible_until",0)>time.monotonic() and (q["x"]-player["x"])**2+(q["y"]-player["y"])**2<45**2]
+                    if targets:
+                        for q in players.values(): q["tag_it"]=False
+                        min(targets,key=lambda q:(q["x"]-player["x"])**2+(q["y"]-player["y"])**2)["tag_it"]=True
+                        tag_cooldown=time.monotonic()+3
                 await broadcast_state()
                 continue
             if message_type=="chat":
