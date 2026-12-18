@@ -142,7 +142,7 @@ def game_state() -> dict:
         "event": {**event,"left":max(0,event["until"]-time.monotonic())},
         "forest_coins": forest_coins,
         "round_left": max(0,round_end-time.monotonic()), "stars": stars,
-        "players": [{**player, "carrot_left": max(0,player.get("carrot_until",0)-time.monotonic()) if player["kind"]=="rabbit" else 0, "carrot_wait": max(0,player.get("carrot_ready",0)-time.monotonic()), "honey_left": max(0,player.get("honey_until",0)-time.monotonic()) if player["kind"]=="bear" else 0, "honey_wait": max(0,player.get("honey_ready",0)-time.monotonic()), "fish_wait": max(0,player.get("fish_ready",0)-time.monotonic()), "ride_offer": player["id"] in ride_offers, "riding": player["id"] in rides, "apple_ready": player.get("apple_power",0)>time.monotonic(), "invisible_left": max(0,player.get("invisible_until",0)-time.monotonic()), "food_speed_left": max(0,player.get("food_speed_until",0)-time.monotonic()), "boost_left": max(0, player.get("boost_until", 0) - time.monotonic())} for player in players.values()],
+        "players": [{**player, "mushroom_left": max(0,player.get("mushroom_until",0)-time.monotonic()), "carrot_left": max(0,player.get("carrot_until",0)-time.monotonic()) if player["kind"]=="rabbit" else 0, "carrot_wait": max(0,player.get("carrot_ready",0)-time.monotonic()), "honey_left": max(0,player.get("honey_until",0)-time.monotonic()) if player["kind"]=="bear" else 0, "honey_wait": max(0,player.get("honey_ready",0)-time.monotonic()), "fish_wait": max(0,player.get("fish_ready",0)-time.monotonic()), "ride_offer": player["id"] in ride_offers, "riding": player["id"] in rides, "apple_ready": player.get("apple_power",0)>time.monotonic(), "invisible_left": max(0,player.get("invisible_until",0)-time.monotonic()), "food_speed_left": max(0,player.get("food_speed_until",0)-time.monotonic()), "boost_left": max(0, player.get("boost_until", 0) - time.monotonic())} for player in players.values()],
         "rabbit": dict(rabbit),
         "animals": {kind: dict(animal) for kind, animal in animals.items()},
     }
@@ -345,6 +345,8 @@ async def game_websocket(websocket: WebSocket):
                 speed = PLAYER_SPEED * (2 if player.get("boost_until", 0) > now and player["kind"] == "monkey" or (not player["arena"] and player.get("food_speed_until",0)>now) else 1)
                 if player["kind"]=="rabbit" and not player["arena"] and not player["home"] and player.get("carrot_until",0)>now:
                     speed=PLAYER_SPEED*2.5
+                if not player["arena"] and player.get("mushroom_until",0)>now:
+                    speed=PLAYER_SPEED*0.2
                 player["x"] = max(35.0, min((720 if player["arena"] else WORLD_WIDTH) - 35.0, player["x"] + move_x * speed * delta))
                 player["y"] = max(42.0, min((480 if player["arena"] else WORLD_HEIGHT) - 35.0, player["y"] + move_y * speed * delta))
                 if not player["arena"] and not player["home"]:
@@ -369,6 +371,11 @@ async def game_websocket(websocket: WebSocket):
                                 player["stars"]+=1
                                 stars.append(dict(x=random.randint(60,660),y=random.randint(65,420)))
                                 break
+                    await broadcast_state()
+                    continue
+                if any((player["x"]-x)**2+(player["y"]-y)**2<45**2 for x,y in [(120,360),(620,620),(1150,780),(920,390),(260,850)]):
+                    if player.get("mushroom_until",0)<=time.monotonic():
+                        player["mushroom_until"]=time.monotonic()+10
                     await broadcast_state()
                     continue
                 if not round_end and (player["x"]-580)**2+(player["y"]-300)**2<70**2:
