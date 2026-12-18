@@ -212,7 +212,7 @@ px(251,66,5,13,"#795238");px(239,78,29,9,"#a66a32");px(233,87,41,25,"#e2a63e");p
  if(forestEvent.left>0&&forestEvent.kind==="rain"){ctx.font="20px system-ui";ctx.textAlign="center";for(const c of forestEvent.coins||[])coin(c.x,c.y)}
  const cycle=(Date.now()%600000)/120000,phase=Math.floor(cycle),mix=cycle-phase,t=performance.now()/1000;
  if(phase===0){for(let i=0;i<8;i++){ctx.fillStyle="rgba(240,248,235,.22)";ctx.fillRect(350+(i*29+t*8)%180,260+i*22,80,9)}}
- if(phase===1||phase===3||phase===4){for(let i=0;i<24;i++){let x=(i*137+Math.sin(t+i)*22)%1440,y=100+(i*91)%800+Math.cos(t*2+i)*12;if(phase===3&&i<8){x=player.x+Math.cos(t*3+i)* (30+i*5);y=player.y+Math.sin(t*3+i)*(25+i*4)}if(phase===1){px(x-4,y,4,5,"#e8b1ce");px(x+2,y,4,5,"#f5d68d")}else if(phase===3){px(x,y,3,5,"#403a37");px(x-3,y-2,3,2,"#e3dfcf");px(x+3,y-2,3,2,"#e3dfcf")}else{ctx.globalAlpha=.45+.45*Math.sin(t*3+i)**2;px(x,y,4,4,"#fff3a0");ctx.globalAlpha=1}}}
+ if(phase===1||phase===4){for(let i=0;i<24;i++){let x=(i*137+Math.sin(t+i)*22)%1440,y=100+(i*91)%800+Math.cos(t*2+i)*12;if(phase===1){px(x-4,y,4,5,"#e8b1ce");px(x+2,y,4,5,"#f5d68d")}else{ctx.globalAlpha=.45+.45*Math.sin(t*3+i)**2;px(x,y,4,4,"#fff3a0");ctx.globalAlpha=1}}}
  const me=players.find(p=>p.id===playerId);
  const d=me?Math.min(...[rabbit,...Object.values(animals)].map(a=>Math.hypot(me.x-a.x,me.y-a.y))):999;
  ctx.restore();
