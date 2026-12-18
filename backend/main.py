@@ -85,6 +85,7 @@ async def init_accounts():
     if engine:
         async with engine.begin() as c:
             await c.execute(text("CREATE TABLE IF NOT EXISTS game_accounts (nick VARCHAR(32) PRIMARY KEY, salt VARCHAR(64) NOT NULL, password_hash VARCHAR(128) NOT NULL, progress TEXT NOT NULL)"))
+            await c.execute(text("CREATE TABLE IF NOT EXISTS game_flats (number INTEGER PRIMARY KEY, nick VARCHAR(32) UNIQUE NOT NULL)"))
 async def save_accounts():
     if not engine: return
     async with auth_lock:
@@ -134,6 +135,10 @@ async def authenticate(pid,msg):
                     await c.execute(text("UPDATE game_accounts SET progress=:p WHERE nick=:n"),{"p":progress(p),"n":nick})
         account_ids[pid]=nick
         saved[pid]=progress(p)
+        if "flat" in p["homes"]:
+            async with engine.begin() as c:
+                await c.execute(text("INSERT INTO game_flats (number,nick) SELECT n,:nick FROM generate_series(1,9999) n WHERE NOT EXISTS (SELECT 1 FROM game_flats WHERE number=n) ORDER BY n LIMIT 1 ON CONFLICT DO NOTHING"),{"nick":nick})
+                p["flat_number"]=(await c.execute(text("SELECT number FROM game_flats WHERE nick=:nick"),{"nick":nick})).scalar()
         p["nick"]=nick
         p["account_notice"]="Аккаунт подключён"
 chat_messages=[]
@@ -325,12 +330,43 @@ async def game_websocket(websocket: WebSocket):
                     player["account_notice"]="Ошибка базы данных"
                 await broadcast_state()
                 continue
+            if message_type=="flat_dial":
+                player["flat_notice"]="Нужен аккаунт"
+                n=message.get("number")
+                if engine and player_id in account_ids and type(n) is int and 1<=n<=9999 and not player["arena"] and not player["home"] and (player["x"]-1045)**2+(player["y"]-140)**2<90**2:
+                    nick=account_ids[player_id]
+                    async with auth_lock:
+                        async with engine.begin() as c:
+                            owner=(await c.execute(text("SELECT nick FROM game_flats WHERE number=:n"),{"n":n})).scalar()
+                            if owner==nick:
+                                player["home"]="flat"
+                                player["flat_notice"]="Твоя квартира"
+                            elif owner:
+                                player["flat_notice"]="Квартира занята"
+                            elif "flat" in player["homes"]:
+                                player["flat_notice"]="У тебя уже есть квартира"
+                            elif player["coins"]<100:
+                                player["flat_notice"]="Не хватает лесиков"
+                            else:
+                                result=await c.execute(text("INSERT INTO game_flats VALUES (:n,:nick) ON CONFLICT DO NOTHING RETURNING number"),{"n":n,"nick":nick})
+                                if result.scalar():
+                                    player["coins"]-=100
+                                    player["homes"].append("flat")
+                                    player["flat_number"]=n
+                                    player["home"]="flat"
+                                    player["flat_notice"]="Квартира куплена!"
+                                else:
+                                    player["flat_notice"]="Номер занят"
+                await broadcast_state()
+                continue
             if message_type in ("home_buy","home_enter","home_exit"):
                 item = message.get("item")
                 if message_type == "home_exit":
                     player["home"]=""
                 elif isinstance(item,str) and item in HOMES:
-                    if message_type == "home_buy" and item not in player["homes"]:
+                    if message_type == "home_buy" and item=="flat":
+                        player["shop_notice"]="Выбери номер у домофона"
+                    elif message_type == "home_buy" and item not in player["homes"]:
                         if player["coins"] >= HOMES[item]:
                             player["coins"]-=HOMES[item]
                             player["homes"].append(item)
