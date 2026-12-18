@@ -172,9 +172,14 @@ px(251,66,5,13,"#795238");px(239,78,29,9,"#a66a32");px(233,87,41,25,"#e2a63e");p
  px(132,645,96,70,"#93613e");for(let j=0;j<3;j++)for(let i=0;i<4;i++){let x=143+i*22,y=653+j*20;px(x,y,8,12,"#ee8c35");px(x+2,y+12,4,4,"#ee8c35");px(x-2,y-5,4,6,"#397a38");px(x+4,y-7,4,8,"#549b43");}ctx.font="14px system-ui";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText("🥕 Морковная грядка",180,735);
  for(const [x,y] of bananaTrees){ctx.fillStyle='#805333';ctx.fillRect(x-7,y-25,14,55);ctx.fillStyle='#478d49';for(const dx of [-25,0,25]){ctx.beginPath();ctx.ellipse(x+dx,y-30,29,13,dx*.025,0,Math.PI*2);ctx.fill()}ctx.font='23px system-ui';ctx.textAlign='center';ctx.fillText('🍌🍌',x,y-8)}
  ctx.save();ctx.translate(580,300);ctx.fillStyle="#563788";ctx.beginPath();ctx.ellipse(0,0,24,35,0,0,Math.PI*2);ctx.fill();ctx.font="30px system-ui";ctx.textAlign="center";ctx.fillText("🌀",0,9);ctx.restore();
- for(const x of [780,960,1140]){ctx.fillStyle="#dfc7ae";ctx.fillRect(x,0,160,115);ctx.strokeStyle="#8c7563";ctx.strokeRect(x,0,160,115);for(let row=0;row<2;row++)for(let col=0;col<4;col++){ctx.fillStyle="#8ab8d3";ctx.fillRect(x+12+col*36,12+row*30,24,19)}for(const dx of [8,128]){ctx.fillStyle="#d9d3bd";ctx.fillRect(x+dx,105,24,38);ctx.fillStyle="#755746";ctx.fillRect(x+dx,78,24,37)}}
+ // Wide blue tower, extending above the northern edge of the forest.
+ px(780,-400,520,515,"#81b3e0");px(780,-400,18,515,"#5d91c3");px(1282,-400,18,515,"#527eaf");
+ for(let row=0;row<12;row++)for(let col=0;col<14;col++){let x=806+col*34,y=-390+row*40;if(y>70&&col>=6&&col<=7)continue;px(x,y,26,29,"#5084b6");px(x+4,y+4,18,21,(row+col)%5===0?"#ffdfa0":"#d7efff");px(x+12,y+4,3,21,"#81b3e0");}
+ for(const [x,y,w] of [[780,0,115],[945,8,100],[1190,0,110]]){px(x,y,w,14,"#eaf6ff");px(x+15,y-9,w-30,12,"#f5fbff");}
+ px(1005,72,80,43,"#41698b");px(1012,78,66,37,"#c6e5f7");px(1043,78,4,37,"#41698b");px(1095,86,12,20,"#394c60");px(1097,89,8,5,"#9ae3ae");
+ for(let n=0;n<4;n++)px(1000-n*7,115+n*7,90+n*14,7,n%2?"#9bafc2":"#c5d6e5");
  for(const id of ["house","villa"]){const [emoji,name,price,x,y]=homes[id];ctx.font="80px system-ui";ctx.textAlign="center";pixelHouse(x,y,id==="villa");ctx.font="14px system-ui";ctx.fillStyle="#fff";ctx.fillText(name+" · "+price+" 🪙",x,y+22)}
- ctx.font="16px system-ui";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText("Квартиры · 100 🪙",1050,165);
+ ctx.font="16px system-ui";ctx.textAlign="center";ctx.fillStyle="#fff";ctx.fillText("Домофон · Действие · 100 🪙",1050,165);
  pixelHouse(350,650,true);px(302,590,96,12,"#e4a65e");ctx.fillStyle="#fff4ce";ctx.font="bold 14px system-ui";ctx.textAlign="center";ctx.fillText("ЛЕСНАЯ ЛАВКА",350,600);drawAnimal(380,650,"squirrel");ctx.fillText("🍌 🫐",350,670);
  // Pixel pond
  ctx.save();ctx.translate(450,340);
@@ -232,7 +237,7 @@ function frame(t){
  requestAnimationFrame(frame)
 }
 document.getElementById("exit-arena").addEventListener("click",()=>send({type:"leave"}));
-function act(){const me=players.find(p=>p.id===playerId);if(me&&!me.arena&&!me.home){if(Math.hypot(me.x-350,me.y-650)<100){pressed.clear();joyEnd();foodShop.hidden=false;return}for(const [item,[emoji,name,price,x,y]] of Object.entries(homes)){if((item==="flat"?[800,920,980,1100,1160,1280].some(px=>Math.hypot(me.x-px,me.y-125)<48):Math.hypot(me.x-x,me.y-y)<65)){if(me.homes?.includes(item))send({type:"home_enter",item});else{shop.hidden=false;refreshShop()}return}}}send({type:"act"})}
+function act(){const me=players.find(p=>p.id===playerId);if(me&&!me.arena&&!me.home){if(Math.hypot(me.x-350,me.y-650)<100){pressed.clear();joyEnd();foodShop.hidden=false;return}for(const [item,[emoji,name,price,x,y]] of Object.entries(homes)){if((item==="flat"?Math.hypot(me.x-1045,me.y-140)<65:Math.hypot(me.x-x,me.y-y)<65)){if(me.homes?.includes(item))send({type:"home_enter",item});else{shop.hidden=false;refreshShop()}return}}}send({type:"act"})}
 const actionButton=document.getElementById('action');
 actionButton.addEventListener('pointerdown',e=>{e.preventDefault();act()});
 actionButton.addEventListener('click',e=>{if(e.detail===0)act()});
