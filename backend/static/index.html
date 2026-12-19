@@ -61,7 +61,7 @@ footer{padding:0}
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),scoreEl=document.getElementById('score'),hint=document.getElementById('hint');
 let flatPose="stand",flatRug=0;const flatRugs=[["#b77f82","#edc3bc","#f5d9cc"],["#78936e","#a9c49a","#dce5c5"],["#8f82ae","#c0b3d9","#e3d9ef"],["#b59b63","#e4c78b","#f7e6b7"]];
-canvas.addEventListener("click",e=>{const me=players.find(p=>p.id===playerId);if(me?.home!=="flat")return;const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*720/rect.width,y=(e.clientY-rect.top)*480/rect.height;if(x>=48&&x<=202&&y>=115&&y<=302)flatPose=flatPose==="sleep"?"stand":"sleep";else if(x>=250&&x<=474&&y>=176&&y<=289)flatPose=flatPose==="sit"?"stand":"sit";else if(x>=226&&x<=490&&y>=313&&y<=420)flatRug=(flatRug+1)%flatRugs.length;else flatPose="stand";});
+canvas.addEventListener("click",e=>{const me=players.find(p=>p.id===playerId);if(!me?.home||!homes[me.home])return;const rect=canvas.getBoundingClientRect(),x=(e.clientX-rect.left)*720/rect.width,y=(e.clientY-rect.top)*480/rect.height;if(x>=48&&x<=202&&y>=115&&y<=302)flatPose=flatPose==="sleep"?"stand":"sleep";else if(x>=250&&x<=474&&y>=176&&y<=289)flatPose=flatPose==="sit"?"stand":"sit";else if(x>=226&&x<=490&&y>=313&&y<=420)flatRug=(flatRug+1)%flatRugs.length;else flatPose="stand";});
 
 const W=1440,H=960,player={x:125,y:240,r:22},rabbit={x:545,y:240,r:20},keys={x:0,y:0};
 let animals={},chosen=null,roundLeft=0,stars=[],forestEvent={left:0},forestCoins=[];
@@ -148,15 +148,16 @@ function draw(){
  document.getElementById("exit-space").hidden=!self?.space;
  if(self?.space){ctx.setTransform(1,0,0,1,0,0);px(0,0,720,480,"#42305e");for(let i=0;i<90;i++)px((i*137)%720,(i*73)%480,4,4,i%2?"#65508b":"#8066a0");for(let i=0;i<12;i++){let x=35+(i*113)%650,y=40+(i*67)%340;px(x,y,12,30,"#7ce0dc");px(x+4,y-8,5,12,"#c4fff0");px(x-8,y+12,8,15,"#a47ee8");}ctx.font="28px system-ui";ctx.textAlign="center";ctx.fillText("👽",80,110);ctx.fillText("👽",640,290);ctx.fillText("🛸",360,450);for(const c of self.space_coins||[]){px(c.x-7,c.y-9,14,18,"#ffcf55");px(c.x-3,c.y-6,6,12,"#fff2a1");}drawAnimal(self.x,self.y,self.kind,self.outfit);hint.textContent="🛸 Космос · Осталось монет: "+(self.space_coins||[]).length;return;}
  if(self?.home!=="flat")flatPose="stand";
- if(self?.home==="flat"){
+ if(self?.home&&homes[self.home]){
 ctx.setTransform(1,0,0,1,0,0);
-px(0,0,720,480,"#e8d8bd");px(0,255,720,225,"#c89e77");
+px(0,0,720,480,self.home==="villa"?"#e5d8ed":self.home==="house"?"#e1e7c8":"#e8d8bd");px(0,255,720,225,"#c89e77");
 for(let y=265;y<480;y+=35){px(0,y,720,3,"#b48b68");for(let x=(y%2)*55;x<720;x+=110)px(x,y,3,35,"#b48b68")}
 px(0,245,720,12,"#9e7659");px(0,0,32,480,"#a37c60");px(688,0,32,480,"#a37c60");
 // forest window
 px(265,28,190,130,"#9c7355");px(275,38,170,110,"#b8dce0");px(275,108,170,40,"#8ca96c");
 for(let x=286;x<445;x+=35){px(x+10,87,7,45,"#88684a");px(x,72,27,40,"#72965c");px(x+5,62,17,20,"#72965c")}
 px(355,38,8,110,"#f8e8ce");px(275,89,170,7,"#f8e8ce");px(252,24,216,7,"#805d48");px(252,32,26,132,"#d9a4a9");px(442,32,26,132,"#d9a4a9");px(252,158,26,8,"#b9828c");px(442,158,26,8,"#b9828c");
+if(self.home==="villa"){px(330,8,60,5,"#b48b55");px(357,0,6,12,"#b48b55");for(let i=0;i<5;i++){px(332+i*12,13,8,8,"#f6df9b");}px(55,35,125,48,"#b48b55");px(60,40,115,38,"#c1dce5");px(110,40,5,38,"#f8e8ce");}else if(self.home==="house"){px(60,45,120,12,"#a47a56");for(let i=0;i<4;i++)px(70+i*24,25,15,20,["#b9828c","#8da57b","#e4c299","#9b9bc7"][i]);}
 // bed
 px(48,115,154,170,"#966b50");px(56,125,138,150,"#fff0d7");px(64,135,122,40,"#fff8e9");px(56,181,138,94,"#dca6ad");px(56,187,138,9,"#f1c9ca");for(let y=205;y<270;y+=20)for(let x=70;x<185;x+=24)px(x,y,5,5,"#f7d5d0");px(48,275,154,12,"#805d48");px(55,287,10,15,"#805d48");px(182,287,10,15,"#805d48");
 // kitchen
@@ -167,6 +168,7 @@ px(320,318,78,45,"#b28761");px(315,309,88,13,"#e4c299");px(346,299,24,10,"#f6e9c
 // plants
 for(const [x,y] of [[220,245],[650,305],[88,355]]){px(x,y,28,25,"#b8795e");px(x+12,y-35,5,36,"#648651");px(x-5,y-29,18,10,"#7e9e62");px(x+16,y-40,18,12,"#7e9e62");px(x+6,y-50,15,18,"#91ad73")}
 px(305,451,110,29,"#89674f");px(316,451,88,8,"#e4c5a1");
+if(self.home==="villa"){px(525,310,115,100,"#9b765b");px(531,316,103,88,"#e4c9e8");px(540,325,85,70,"#b5c6a4");for(let i=0;i<5;i++){px(548+i*15,350,8,24,"#72965c");px(546+i*15,345,12,9,"#e8a7bf");}}else if(self.home==="house"){px(530,310,105,65,"#9e7659");px(540,320,85,42,"#664f46");px(570,340,22,20,"#e9a354");px(577,332,10,25,"#f7ce78");}
 if(flatPose==="sleep"){ctx.save();ctx.translate(125,173);ctx.rotate(Math.PI/2);drawAnimal(0,0,self.kind,self.outfit);ctx.restore();ctx.fillStyle="#795b70";ctx.font="bold 18px system-ui";ctx.fillText("Z z z",155,140);}else if(flatPose==="sit"){drawAnimal(360,240,self.kind,self.outfit);}else drawAnimal(360,398,self.kind,self.outfit);hint.textContent=flatPose==="sleep"?"Сладких снов! 💤":flatPose==="sit"?"Отдыхаем на диванчике 🤍":"Кровать · диван · коврик — нажми 🌷";return;}
 if(self?.home&&homes[self.home]){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle="#c9a780";ctx.fillRect(0,0,720,480);ctx.fillStyle="#f3dfc4";ctx.fillRect(30,30,660,420);ctx.strokeStyle="#956b55";ctx.lineWidth=8;ctx.strokeRect(30,30,660,420);ctx.font="65px system-ui";ctx.textAlign="center";ctx.fillText("🛏️",140,150);ctx.fillText("🛋️",360,150);ctx.fillText("🪴",570,150);ctx.fillText("🚪",360,430);if(self.home!=="flat"){ctx.fillText("🍽️",140,330);ctx.fillText("🪑",570,330)}if(self.home==="villa")ctx.fillText("🌷🌳",360,260);drawAnimal(360,310,self.kind,self.outfit);hint.textContent="Твоё жильё · "+homes[self.home][1];return;}
 
